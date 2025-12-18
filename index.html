@@ -1,0 +1,4862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proyectos de Inversión - Fondo Sierra Azul</title>
+    <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css" />
+    <style>
+        html, body {
+            padding: 0;
+            margin: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #viewDiv {
+            height: 100%;
+            width: 100%;
+        }
+        
+        /* Barra superior fija */
+        .app-title {
+            position: absolute;
+            top: 20px;
+            left: 20%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 50;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .app-title h1 {
+            margin: 0;
+            font-size: 18px;
+            color: #2c5f2d;
+        }
+
+        .app-title p {
+            margin: 5px 0 0;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        /* Panel de información */
+        #infoPanel {
+            position: absolute;
+            top: 20px; /* Ajustado para estar debajo de la barra */
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+            max-width: 350px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        #infoPanel.collapsed {
+            max-height: 40px;
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .panel-header h3 {
+            margin: 0;
+            color: #2c5f2d;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #2c5f2d;
+        }
+        
+        /* Controles */
+        .controls-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 50;
+            max-width: 300px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .controls-section {
+            margin-bottom: 15px;
+        }
+        
+        .controls-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #2c5f2d;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        
+        .layer-control {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .layer-control label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        .layer-control input {
+            margin-right: 8px;
+        }
+        
+        .color-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 1px solid #fff;
+        }
+        
+        /* Estadísticas */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c5f2d;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        /* Búsqueda y filtros */
+        .search-box, .filter-select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+        }
+        
+        /* Proyectos en panel */
+        .project-group {
+            background: #f8f9fa;
+            border-left: 4px solid #2c5f2d;
+            padding: 8px;
+            margin: 8px 0;
+            border-radius: 4px;
+        }
+        
+        .project-component {
+            background: #e9ecef;
+            margin: 5px 0;
+            padding: 5px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        
+        .cui-badge {
+            background: #2c5f2d;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+        
+        /* Botones */
+        .action-btn {
+            background: #2c5f2d;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 5px;
+            width: 100%;
+        }
+        
+        .action-btn:hover {
+            background: #1e4a20;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-title, .controls-panel, #infoPanel {
+                max-width: 90%;
+                left: 5%;
+                right: 5%;
+            }
+            
+            .controls-panel {
+                bottom: 10px;
+            }
+            
+            .app-title {
+                top: 10px;
+            }
+            
+            #infoPanel {
+                top: 70px;
+            }
+        }
+        
+        /* Indicador de carga */
+        .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            text-align: center;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2c5f2d;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Gráficos */
+        .chart-container {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        
+        .chart {
+            height: 150px;
+            width: 100%;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: flex;
+            align-items: flex-end;
+            padding: 5px;
+        }
+        
+        .chart-bar {
+            flex: 1;
+            background: #2c5f2d;
+            margin: 0 2px;
+            border-radius: 2px 2px 0 0;
+            position: relative;
+        }
+        
+        .chart-label {
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 10px;
+            transform: rotate(-45deg);
+            transform-origin: top left;
+        }
+        
+        /* Mensaje sin resultados */
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-style: italic;
+        }
+        
+        /* Estilos personalizados para el widget de búsqueda */
+        .esri-search {
+            position: absolute !important;
+            top: 80px !important; /* Debajo de la barra superior */
+            left: 20px !important;
+            z-index: 50 !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
+            border-radius: 4px !important;
+        }
+        
+        /* Ajuste para el LayerList */
+        .esri-layer-list {
+            position: absolute !important;
+            top: 80px !important; /* Debajo de la barra superior */
+            right: 20px !important;
+            z-index: 50 !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="viewDiv"></div>
+    
+    <!-- Barra superior fija -->
+    <div class="app-title">
+        <h1>Proyectos de Inversión - Fondo Sierra Azul</h1>
+        <p id="projectCount">Cargando proyectos...</p>
+    </div>
+    
+    <!-- Panel de información -->
+    <div id="infoPanel">
+        <div class="panel-header">
+            <h3>Proyectos Cargados</h3>
+            <button class="toggle-btn" id="togglePanel">−</button>
+        </div>
+        <div id="panelContent">
+            <p id="projectSummary">Cargando información...</p>
+            <div id="projectsList"></div>
+        </div>
+    </div>
+    
+    <!-- Panel de controles -->
+    <div class="controls-panel">
+        <div class="controls-section">
+            <h3>Control de Capas</h3>
+            <div class="layer-control">
+                <label>
+                    <input type="checkbox" id="riegoCheckbox" checked>
+                    <span class="color-indicator" style="background-color: #2E8B57;"></span>
+                    Riego Tecnificado
+                </label>
+            </div>
+            <div class="layer-control">
+                <label>
+                    <input type="checkbox" id="infraCheckbox" checked>
+                    <span class="color-indicator" style="background-color: #4169E1;"></span>
+                    Infraestructura de Riego
+                </label>
+            </div>
+            <div class="layer-control">
+                <label>
+                    <input type="checkbox" id="desarrolloCheckbox" checked>
+                    <span class="color-indicator" style="background-color: #FFD700;"></span>
+                    Desarrollo Productivo
+                </label>
+            </div>
+        </div>
+        
+        <div class="controls-section">
+            <h3>Búsqueda y Filtros</h3>
+            <input type="text" id="searchInput" class="search-box" placeholder="Buscar por CUI, proyecto o ubicación...">
+            <select id="departamentoSelect" class="filter-select">
+                <option value="">Todos los departamentos</option>
+            </select>
+            <select id="tipoSelect" class="filter-select">
+                <option value="">Todos los tipos</option>
+                <option value="RIEGO TECNIFICADO">Riego Tecnificado</option>
+                <option value="INFRAESTRUCTURA DE RIEGO">Infraestructura de Riego</option>
+                <option value="APOYO AL DESARROLLO PRODUCTIVO">Desarrollo Productivo</option>
+            </select>
+            <button id="resetFilters" class="action-btn">Restablecer Filtros</button>
+        </div>
+        
+        <div class="controls-section">
+            <h3>Estadísticas</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalProyectos">0</div>
+                    <div class="stat-label">Total Proyectos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="proyectosUnicos">0</div>
+                    <div class="stat-label">CUI Únicos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="presupuestoTotal">S/ 0</div>
+                    <div class="stat-label">Presupuesto Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="departamentosCount">0</div>
+                    <div class="stat-label">Departamentos</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h3>Distribución por Tipo</h3>
+            <div id="chartTipo" class="chart"></div>
+        </div>
+        
+        <div class="controls-section">
+            <h3>Mapa Base</h3>
+            <select id="basemapSelect" class="filter-select">
+                <option value="hybrid">Híbrido</option>
+                <option value="satellite">Satélite</option>
+                <option value="topo-vector">Topográfico</option>
+                <option value="streets-vector">Calles</option>
+                <option value="gray-vector">Gris</option>
+                <option value="oceans">Océanos</option>
+                <option value="terrain">Terreno</option>
+            </select>
+        </div>
+        
+        <button id="exportButton" class="action-btn">Exportar Datos Filtrados</button>
+    </div>
+    
+    <!-- Indicador de carga -->
+    <div id="loadingIndicator" class="loading-indicator">
+        <div class="spinner"></div>
+        <p>Cargando proyectos...</p>
+    </div>
+
+    <script src="https://js.arcgis.com/4.28/"></script>
+    <script>
+        require([
+            "esri/Map",
+            "esri/views/MapView",
+            "esri/layers/GraphicsLayer",
+            "esri/Graphic",
+            "esri/widgets/LayerList",
+            "esri/widgets/Expand",
+            "esri/widgets/Search",
+            "esri/widgets/BasemapGallery",
+            "esri/widgets/Legend"
+        ], function(Map, MapView, GraphicsLayer, Graphic, LayerList, Expand, Search, BasemapGallery, Legend) {
+            
+            // Datos de proyectos (igual que antes)
+            const datosProyectos = [
+                               {
+   "ID_UNICO": "2472735_1",
+   "CUI": 2472735,
+   "PROYECTO": "MEJORAMIENTO DE SERVICIO DE AGUA PARA RIEGO POR MICRO ASPERSI-N EN LOS COMTÉS DE USUARIOS LUIS NADA Y SOLAQUI EN EL CENTRO POBLADO DE CALLEBAMBA DEL DISTRITO DE CHINCHEROS -PROVINCIA DE CHINCHEROS -DEPARTAMENTO DE APURIMAC.",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "CHINCHEROS",
+   "LATITUD": -13.5264,
+   "LONGITUD": -73.787909,
+   "PRESUPUESTO": 4108335.85,
+   "FECHA_INICIO": "1/01/2022",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2150223_2",
+   "CUI": 2150223,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DE LOS COMITES DE USUARIOS ROSASPAMPA, PAILAHUANTUNA, VIRACO BAJO Y LIMON PAMPA DE LA COMISION DE REGANTES DEL VALLE PAMPAS EN LA COMUNIDAD DE AHUAYRO, DISTRITO DE HUACCANA, PROVINCIA DE CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "HUACCANA",
+   "LATITUD": -13.471399,
+   "LONGITUD": -73.773352,
+   "PRESUPUESTO": 5749345.72,
+   "FECHA_INICIO": "16/03/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2225448_3",
+   "CUI": 2225448,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO CHAMANACCASA, DISTRITO DE HUACCANA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "HUACCANA",
+   "LATITUD": -13.3291,
+   "LONGITUD": -73.678019,
+   "PRESUPUESTO": 2171031,
+   "FECHA_INICIO": "12/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215068_4",
+   "CUI": 2215068,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA COMUNIDAD DE MUÑAPUCRO, DISTRITO DE ANCO_HUALLO - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "ANCO_HUALLO",
+   "LATITUD": -13.61519,
+   "LONGITUD": -73.676067,
+   "PRESUPUESTO": 1251817.55,
+   "FECHA_INICIO": "22/01/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2174952_5",
+   "CUI": 2174952,
+   "PROYECTO": "MEJORAMIENTO DE LA PRODUCCION AGRICOLA EN LAS COMUNIDADES DE PAUCCARAYA, CHANCAHUA Y CHUQUINGA, DISTRITO DE CHALHUANCA, PROVINCIA DE AYMARAES-APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "CHALHUANCA",
+   "LATITUD": -14.309403,
+   "LONGITUD": -73.217531,
+   "PRESUPUESTO": 7627606.9,
+   "FECHA_INICIO": "21/01/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2173709_6",
+   "CUI": 2173709,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SISTEMA DE RIEGO HUANIPA - CHILMAY - BRAZUELO - PICHIHUSPATA -CCATUMPAMPA DEL DISTRITO DE CHIARA, PROVINCIA DE ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "CHIARA",
+   "LATITUD": -13.896782,
+   "LONGITUD": -73.65921,
+   "PRESUPUESTO": 1662385.71,
+   "FECHA_INICIO": "10/10/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2174404_7",
+   "CUI": 2174404,
+   "PROYECTO": "INSTALACION DE LA REPRESA PAQCHACC DEL, DISTRITO DE ANCO_HUALLO - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "ANCO_HUALLO",
+   "LATITUD": -13.710161,
+   "LONGITUD": -73.641036,
+   "PRESUPUESTO": 11741931.04,
+   "FECHA_INICIO": "18/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175750_8",
+   "CUI": 2175750,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE IRRIGACION PUCARA, DISTRITO DE RANRACANCHA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "RANRACANCHA",
+   "LATITUD": -13.526008,
+   "LONGITUD": -73.549346,
+   "PRESUPUESTO": 1630689.14,
+   "FECHA_INICIO": "20/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215045_9",
+   "CUI": 2215045,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DE YANACCOLLPA, DISTRITO DE URANMARCA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "URANMARCA",
+   "LATITUD": -13.677769,
+   "LONGITUD": -73.65158,
+   "PRESUPUESTO": 1646354.54,
+   "FECHA_INICIO": "16/07/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2204842_10",
+   "CUI": 2204842,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO PAUCHI - TALA, EN LA COMUNIDAD DE HUAYANA, DISTRITO DE HUAYANA, PROVINCIA DE ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "HUAYANA",
+   "LATITUD": -14.065348,
+   "LONGITUD": -73.594394,
+   "PRESUPUESTO": 1722793.6,
+   "FECHA_INICIO": "9/12/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2204414_11",
+   "CUI": 2204414,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA COMUNIDAD DE ANTASCO, DISTRITO DE URANMARCA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "URANMARCA",
+   "LATITUD": -13.70034,
+   "LONGITUD": -73.648342,
+   "PRESUPUESTO": 1343260.63,
+   "FECHA_INICIO": "29/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2225455_12",
+   "CUI": 2225455,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DE LA COMUNIDAD DE CARHUAYACO BAJO DEL DISTRITO DE OCOBAMBA, PROVINCIA DE CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "OCOBAMBA",
+   "LATITUD": -13.52311,
+   "LONGITUD": -73.532879,
+   "PRESUPUESTO": 2450882.03,
+   "FECHA_INICIO": "19/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192752_13",
+   "CUI": 2192752,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO TECNIFICADO POR ASPERSION EN LAS COMUNIDADES DE UMACA Y SARAHUARCAY DEL DISTRITO DE OCOBAMBA, PROVINCIA DE CHINCHEROS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "OCOBAMBA",
+   "LATITUD": -13.527807,
+   "LONGITUD": -73.509765,
+   "PRESUPUESTO": 6131802.09,
+   "FECHA_INICIO": "12/10/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2186149_14",
+   "CUI": 2186149,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO EN LOS SECTORES PACOLLUNCA, CCATUNPUCRO, CAPILLANILLOC Y HORNOYOQ DEL ANEXO MARCOBAMBA, COMUNIDAD UMAMARCA DEL, DISTRITO DE TUMAY HUARACA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TUMAY HUARACA",
+   "LATITUD": -14.04472,
+   "LONGITUD": -73.514298,
+   "PRESUPUESTO": 3920883.2,
+   "FECHA_INICIO": "4/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215082_15",
+   "CUI": 2215082,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO MANZANAHUAYCCO - UÑACCARCUNA, DISTRITO DE URANMARCA - CHINCHEROS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "URANMARCA",
+   "LATITUD": -13.668798,
+   "LONGITUD": -73.692812,
+   "PRESUPUESTO": 5868318.75,
+   "FECHA_INICIO": "5/01/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2201194_16",
+   "CUI": 2201194,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO DE CONDOR TINKUCC - SOCCOSPATA, DISTRITO DE TURPO - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TURPO",
+   "LATITUD": -13.812841,
+   "LONGITUD": -73.433948,
+   "PRESUPUESTO": 1829166.87,
+   "FECHA_INICIO": "19/09/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2196681_17",
+   "CUI": 2196681,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO DE SIETE COMITES EN EL CENTRO POBLADO DE CHUPARO, DISTRITO DE ANCO_HUALLO - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "ANCO_HUALLO",
+   "LATITUD": -13.522279,
+   "LONGITUD": -73.679295,
+   "PRESUPUESTO": 8308306.14,
+   "FECHA_INICIO": "13/11/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2250685_18",
+   "CUI": 2250685,
+   "PROYECTO": "INSTALACION DE SISTEMAS DE RIEGO PARA LAS COMUNIDADES DE VITO Y SILCO EN LA SUB CUENCA DEL RIO MOLLEBAMBA, DISTRITO DE JUAN ESPINOZA MEDRANO, PROVINCIA DE ANTABAMBA - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANTABAMBA",
+   "DISTRITO": "JUAN ESPINOZA MEDRANO",
+   "LATITUD": -14.404816,
+   "LONGITUD": -72.983244,
+   "PRESUPUESTO": 3454545.15,
+   "FECHA_INICIO": "5/02/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2226416_19",
+   "CUI": 2226416,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO PAJARI - PUCARUMI DE LA LOCALIDAD DE MANZANAYOCC, DISTRITO DE SAN MIGUEL DE CHACCRAMPA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "SAN MIGUEL DE CHACCRAMPA",
+   "LATITUD": -13.936742,
+   "LONGITUD": -73.623533,
+   "PRESUPUESTO": 2169315.16,
+   "FECHA_INICIO": "13/11/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2170895_20",
+   "CUI": 2170895,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA EN EL SISTEMA DE RIEGO PACHACONAS EN LA COMUNIDAD CAMPESINA DE PACHACONAS -, DISTRITO DE PACHACONAS - ANTABAMBA - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANTABAMBA",
+   "DISTRITO": "PACHACONAS",
+   "LATITUD": -14.22163,
+   "LONGITUD": -73.010105,
+   "PRESUPUESTO": 3000000,
+   "FECHA_INICIO": "11/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2250902_21",
+   "CUI": 2250902,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN LA COMUNIDAD DE AMOCA, DISTRITO DE JUSTO APU SAHUARAURA - AYMARAES - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "JUSTO APU SAHUARAURA",
+   "LATITUD": -14.120826,
+   "LONGITUD": -73.170511,
+   "PRESUPUESTO": 1105488.59,
+   "FECHA_INICIO": "1/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2021979_22",
+   "CUI": 2021979,
+   "PROYECTO": "CONSTRUCCION CANAL DE IRRIGACION SUYTUCCOCHA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "ANDAHUAYLAS",
+   "LATITUD": -13.707478,
+   "LONGITUD": -73.354206,
+   "PRESUPUESTO": 705814,
+   "FECHA_INICIO": "19/08/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224534_23",
+   "CUI": 2224534,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO TOMACCATA EN LA LOCALIDAD DE CAPAYA, DISTRITO DE CAPAYA - AYMARAES - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "CAPAYA",
+   "LATITUD": -14.117233,
+   "LONGITUD": -73.321407,
+   "PRESUPUESTO": 317842.36,
+   "FECHA_INICIO": "1/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2251222_24",
+   "CUI": 2251222,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SISTEMA DE RIEGO CHURCO EN LA LOCALIDAD DE RIO BLANCO, DISTRITO DE HUACCANA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "HUACCANA",
+   "LATITUD": -13.432312,
+   "LONGITUD": -73.823545,
+   "PRESUPUESTO": 799644.94,
+   "FECHA_INICIO": "2/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2170865_25",
+   "CUI": 2170865,
+   "PROYECTO": "INSTALACION DEL RESERVORIO PARA RIEGO EN EL SECTOR SILLA RUMIYOCC DE LA COMUNIDAD DE HUMANHUASI, DISTRITO DE RANRACANCHA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "RANRACANCHA",
+   "LATITUD": -13.520809,
+   "LONGITUD": -73.611081,
+   "PRESUPUESTO": 411996.74,
+   "FECHA_INICIO": "1/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192725_26",
+   "CUI": 2192725,
+   "PROYECTO": "AMPLIACION DEL SISTEMA DE AGUA DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE CCORMILLAY JUAN VELASCO ALVARADO, DISTRITO DE PACOBAMBA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "PACOBAMBA",
+   "LATITUD": -13.613973,
+   "LONGITUD": -73.057597,
+   "PRESUPUESTO": 610123.73,
+   "FECHA_INICIO": "2/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2244060_27",
+   "CUI": 2244060,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO POR GRAVEDAD, Y CANAL DE CONDUCCION EN LAS LOCALIDADES DE YANAHUARMI, AYAPATA HUAYCCO Y CERCAUPAMPA, DISTRITO DE TURPO - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TURPO",
+   "LATITUD": -13.794236,
+   "LONGITUD": -73.471015,
+   "PRESUPUESTO": 555654.59,
+   "FECHA_INICIO": "15/06/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2274455_28",
+   "CUI": 2274455,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN EL SECTOR DE CCARHUAYMATE DE LA LOCALIDAD DE URUCANCHA, DISTRITO DE COCHARCAS - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "COCHARCAS",
+   "LATITUD": -13.592843,
+   "LONGITUD": -73.796261,
+   "PRESUPUESTO": 1067060.53,
+   "FECHA_INICIO": "2/06/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2244061_29",
+   "CUI": 2244061,
+   "PROYECTO": "MEJORAMIENTO AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO POR GRAVEDAD E INSTALACION DE RESERVORIO EN LA LOCALIDAD DE CCAHUACCPUQUIO, DISTRITO DE TURPO - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TURPO",
+   "LATITUD": -13.78163,
+   "LONGITUD": -73.470002,
+   "PRESUPUESTO": 226901.35,
+   "FECHA_INICIO": "5/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2249286_30",
+   "CUI": 2249286,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN LAS COMUNIDADES DE VILCARO Y MANASQUI DEL, DISTRITO DE COYLLURQUI - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "COYLLURQUI",
+   "LATITUD": -13.89004,
+   "LONGITUD": -72.467164,
+   "PRESUPUESTO": 1429153.18,
+   "FECHA_INICIO": "8/07/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2649960_31",
+   "CUI": 2649960,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LA PRODUCCION FRUTICULA EN LA LOCALIDAD DE VILCABAMBA, DISTRITO DE VILCABAMBA DE LA PROVINCIA DE GRAU DEL DEPARTAMENTO DE APURIMAC",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "GRAU",
+   "DISTRITO": "VILCABAMBA",
+   "LATITUD": -14.075815,
+   "LONGITUD": -72.626179,
+   "PRESUPUESTO": 759225.71,
+   "FECHA_INICIO": "9/06/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2552496_32",
+   "CUI": 2552496,
+   "PROYECTO": "MEJORAMIENTO DE LA COMPETITIVIDAD DE LA CADENA PRODUCTIVA DEL CULTIVO DE MAIZ AMILACEO EN LAS LOCALIDADES DEL DISTRITO DE TAMBOBAMBA - PROVINCIA DE COTABAMBAS - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -13.94625,
+   "LONGITUD": -72.174577,
+   "PRESUPUESTO": 594018.97,
+   "FECHA_INICIO": "10/07/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2663948_33",
+   "CUI": 2663948,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LAS CADENAS PRODUCTIVAS DE PALTA, CHIRIMOYA, TUNA, MANZANA Y DURAZNO DISTRITO DE JUSTO APU SAHUARAURA DE LA PROVINCIA DE AYMARAES DEL DEPARTAMENTO DE APURIMAC",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "JUSTO APU SAHUARAURA",
+   "LATITUD": -14.148169,
+   "LONGITUD": -73.174044,
+   "PRESUPUESTO": 658482.32,
+   "FECHA_INICIO": "1/07/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224484_34",
+   "CUI": 2224484,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DE SISTEMA DE RIEGO EN LOS CANALES, SAN PEDRO Y OJO DE AGUA UNO, EN LAS LOCALIDADES SAN PEDRO, PENCA LOMA-DISTRITO CONCHAN, PROVINCIA DE CHOTA, REGION CAJAMARCA.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "CONCHAN",
+   "LATITUD": -6.454817,
+   "LONGITUD": -78.649928,
+   "PRESUPUESTO": 4479954.11,
+   "FECHA_INICIO": "24/07/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224098_35",
+   "CUI": 2224098,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO AGUA SALADA EN LA LOCALIDAD DE AGUA SALADA, DISTRITO DE CHANCAYBANOS - SANTA CRUZ - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "SANTA CRUZ",
+   "DISTRITO": "CHANCAYBAÑOS",
+   "LATITUD": -6.574883,
+   "LONGITUD": -78.889402,
+   "PRESUPUESTO": 989461.65,
+   "FECHA_INICIO": "10/01/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2144816_36",
+   "CUI": 2144816,
+   "PROYECTO": "MEJORAMIENTO CANAL DE RIEGO QUEBRADA HONDA CASERIOS PARAISO Y PELAMBRE , DISTRITO DE SALLIQUE JAEN -CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "JAEN",
+   "DISTRITO": "SALLIQUE",
+   "LATITUD": -5.605336,
+   "LONGITUD": -79.309336,
+   "PRESUPUESTO": 3306340.64,
+   "FECHA_INICIO": "21/12/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2144818_37",
+   "CUI": 2144818,
+   "PROYECTO": "MEJORAMIENTO CANAL DE RIEGO TOROHUACA CASERIOS NUEVO PARAISO - PALAMBE, DISTRITO DE SALLIQUE - JAEN - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "JAEN",
+   "DISTRITO": "SALLIQUE",
+   "LATITUD": -5.599316,
+   "LONGITUD": -79.290903,
+   "PRESUPUESTO": 2367705.98,
+   "FECHA_INICIO": "21/12/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224113_38",
+   "CUI": 2224113,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO DE LOS CASERIOS DE HUAYNAS, LA UNION, POTREROBAMBA, SANGUAL VIEJO DISTRITO DE HUASO, JULCAN-LA LIBERTAD",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LA LIBERTAD",
+   "PROVINCIA": "JULCAN",
+   "DISTRITO": "HUASO",
+   "LATITUD": -8.240127,
+   "LONGITUD": -78.400596,
+   "PRESUPUESTO": 4125219,
+   "FECHA_INICIO": "3/06/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2133379_39",
+   "CUI": 2133379,
+   "PROYECTO": "CONSTRUCCION DEL CANAL DE IRRIGACION EL HUAYO -VILCAS DISTRITO DE SANAGORAN, SANCHEZ CARRION LA LIBERTAD",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LA LIBERTAD",
+   "PROVINCIA": "SANCHEZ CARRION",
+   "DISTRITO": "SANAGORAN",
+   "LATITUD": -7.729369,
+   "LONGITUD": -78.085431,
+   "PRESUPUESTO": 4807556.19,
+   "FECHA_INICIO": "14/05/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2150415_40",
+   "CUI": 2150415,
+   "PROYECTO": "INSTALACION DEL RESERVORIO Y CANALIZACION DEL CERRO DE MASHIN, DISTRITO DE SINSICAP - OTUZCO - LA LIBERTAD",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LA LIBERTAD",
+   "PROVINCIA": "OTUZCO",
+   "DISTRITO": "SINSICAP",
+   "LATITUD": -7.844593,
+   "LONGITUD": -78.709157,
+   "PRESUPUESTO": 2251241,
+   "FECHA_INICIO": "24/12/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2517760_41",
+   "CUI": 2517760,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN EL CANAL ALIVIADERO DEL , DISTRITO DE IGNACIO ESCUDERO - PROVINCIA DE SULLANA - DEPARTAMENTO DE PIURA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "PIURA",
+   "PROVINCIA": "SULLANA",
+   "DISTRITO": "IGNACIO ESCUDERO",
+   "LATITUD": -4.83113,
+   "LONGITUD": -80.831885,
+   "PRESUPUESTO": 3859321.45,
+   "FECHA_INICIO": "1/01/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2597482_42",
+   "CUI": 2597482,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN MUNICIPALIDAD DISTRITAL DE CHAVÍN DE HUANTAR DISTRITO DE CHAVIN DE HUANTAR DE LA PROVINCIA DE HUARI DEL DEPARTAMENTO DE ANCASH",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "CHAVIN DE HUANTAR",
+   "LATITUD": -9.503002,
+   "LONGITUD": -77.16339,
+   "PRESUPUESTO": 5456406,
+   "FECHA_INICIO": "1/08/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192748_43",
+   "CUI": 2192748,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA COMUNIDAD DE SANTA ROSA DEL, DISTRITO DE PACUCHA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "PACUCHA",
+   "LATITUD": -13.624868,
+   "LONGITUD": -73.303812,
+   "PRESUPUESTO": 4559524.83,
+   "FECHA_INICIO": "0/01/1900",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2187358_44",
+   "CUI": 2187358,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO DE LOS COMITES CHILLHUA - MOTOY, ALAMBREPAMPA - VILLA SALVADOR Y TACSANA HUAYCCO - SANTA ROSA, DISTRITO DE RANRACANCHA - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "RANRACANCHA",
+   "LATITUD": -13.532993,
+   "LONGITUD": -73.590965,
+   "PRESUPUESTO": 2575903.95,
+   "FECHA_INICIO": "8/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2241301_45",
+   "CUI": 2241301,
+   "PROYECTO": "MEJORAMIENTO CANAL DE RIEGO PACOBAMBA DEL DISTRITO DE SAN JERONIMO, PROVINCIA DE ANDAHUAYLAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "SAN JER-NIMO",
+   "LATITUD": -13.674248,
+   "LONGITUD": -73.305602,
+   "PRESUPUESTO": 544864.59,
+   "FECHA_INICIO": "30/06/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2217521_46",
+   "CUI": 2217521,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA MICROCUENCA DE PAMPAHURA PFACO, DISTRITO DE COYLLURQUI - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "COYLLURQUI",
+   "LATITUD": -13.817318,
+   "LONGITUD": -72.461363,
+   "PRESUPUESTO": 1344896.85,
+   "FECHA_INICIO": "8/07/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2292563_47",
+   "CUI": 2292563,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN LAS COMUNIDADES DE CHISCAHUAYLLA Y CHUYLLULLO,, DISTRITO DE COYLLURQUI - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "COYLLURQUI",
+   "LATITUD": -13.78515,
+   "LONGITUD": -72.429326,
+   "PRESUPUESTO": 5238041.67,
+   "FECHA_INICIO": "18/08/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322591_48",
+   "CUI": 2322591,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA RIEGO QUEULLABAMBA DE LA COMUNIDAD DE QUEULLABAMBA, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.17683,
+   "LONGITUD": -72.240346,
+   "PRESUPUESTO": 438458.92,
+   "FECHA_INICIO": "7/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322592_49",
+   "CUI": 2322592,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CCARAYHUACHO Y RACCAYPAMPA DE LA COMUNIDAD DE CCARAYHUACHO, DISTRITO CHALLHUAHUACHO-COTABAMBAS-APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.153644,
+   "LONGITUD": -72.356607,
+   "PRESUPUESTO": 316811.82,
+   "FECHA_INICIO": "26/10/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2323543_50",
+   "CUI": 2323543,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CCAYARANI, EN LA LOCALIDAD DE MANUEL SEOANE CORRALES, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS -APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.100823,
+   "LONGITUD": -72.24061,
+   "PRESUPUESTO": 584997.69,
+   "FECHA_INICIO": "1/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322377_51",
+   "CUI": 2322377,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA RIEGO MINASCUCHO DE LA COMUNIDAD DE MINASCUCHO, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.139954,
+   "LONGITUD": -72.185,
+   "PRESUPUESTO": 290888.26,
+   "FECHA_INICIO": "3/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322662_52",
+   "CUI": 2322662,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA RIEGO SUYTUYO, HUANCUIRE Y SUCCCUÑA DE LA LOCALIDAD DE HUANCUIRE, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.222476,
+   "LONGITUD": -72.295051,
+   "PRESUPUESTO": 708318.73,
+   "FECHA_INICIO": "21/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322642_53",
+   "CUI": 2322642,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CCAYCCOPAMPA DE LA LOCALIDAD DE CCAYCCOPAMPA, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.19712,
+   "LONGITUD": -72.277718,
+   "PRESUPUESTO": 952382.82,
+   "FECHA_INICIO": "4/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322333_54",
+   "CUI": 2322333,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CHUMILLE EN LA LOCALIDAD DE CHUMILLE, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS -APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.066526,
+   "LONGITUD": -72.203644,
+   "PRESUPUESTO": 515718.2,
+   "FECHA_INICIO": "4/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2323434_55",
+   "CUI": 2323434,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA RIEGO MACCAPATA, ANTA ANTA Y MOLINOPATA DE LA LOCALIDAD DE ANTA ANTA - MOLINOPATA, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.234325,
+   "LONGITUD": -72.291802,
+   "PRESUPUESTO": 1207259.5,
+   "FECHA_INICIO": "28/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2323901_56",
+   "CUI": 2323901,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SERVICIO DE AGUA PARA RIEGO CHOAQUERE DE LA COMUNIDAD DE CHOAQUERE, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.163899,
+   "LONGITUD": -72.235179,
+   "PRESUPUESTO": 876716.78,
+   "FECHA_INICIO": "2/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322249_57",
+   "CUI": 2322249,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CHALLACHALLA, MOCCORACAY, SURACCA, HUALLPAMAYO, ULLANCANI, ANCHACALLA Y QUEUÑA DE LA LOCALIDAD DE QUEUÑA, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.152129,
+   "LONGITUD": -72.281655,
+   "PRESUPUESTO": 1976386,
+   "FECHA_INICIO": "6/12/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2322375_58",
+   "CUI": 2322375,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SERVICIO DE AGUA PARA RIEGO CANCAUPATA DE LA COMUNIDAD CHILA, DISTRITO DE CHALLHUAHUACHO - COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "CHALLHUAHUACHO",
+   "LATITUD": -14.150462,
+   "LONGITUD": -72.198979,
+   "PRESUPUESTO": 1083110.6,
+   "FECHA_INICIO": "14/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2295331_59",
+   "CUI": 2295331,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DE LA LOCALIDAD DE TITIHUAYCCO, DISTRITO DE ANCO_HUALLO - CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "ANCO_HUALLO",
+   "LATITUD": -13.595196,
+   "LONGITUD": -73.660455,
+   "PRESUPUESTO": 509992.32,
+   "FECHA_INICIO": "0/01/1900",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2295329_60",
+   "CUI": 2295329,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO TECNIFICADO EN LA COMUNIDAD DE MOTOY, DISTRITO DE ANCO_HUALLO - CHINCHEROS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "ANCO_HUALLO",
+   "LATITUD": -13.561969,
+   "LONGITUD": -73.624696,
+   "PRESUPUESTO": 413323.53,
+   "FECHA_INICIO": "0/01/1900",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2308817_61",
+   "CUI": 2308817,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA, DEL SISTEMA DE RIEGO LLAULLIPUQUIO EN LAS LOCALIDADES DE CAPAYA Y MOSECCA ,, DISTRITO DE CAPAYA - AYMARAES - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "CAPAYA",
+   "LATITUD": -14.12352,
+   "LONGITUD": -73.312185,
+   "PRESUPUESTO": 1178397.84,
+   "FECHA_INICIO": "16/10/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2317230_62",
+   "CUI": 2317230,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES DE CHALLHUAYRI, CCEPOCORRAL Y TAMBOBAMBA EN LA COMUNIDAD DE MOLLEBAMBA DISTRITO DE JUAN ESPINOZA MEDRANO, PROVINCIA DE ANTABAMBA - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANTABAMBA",
+   "DISTRITO": "JUAN ESPINOZA MEDRANO",
+   "LATITUD": -14.431404,
+   "LONGITUD": -72.897653,
+   "PRESUPUESTO": 3394349.5,
+   "FECHA_INICIO": "2/11/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2279164_63",
+   "CUI": 2279164,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO EN LA COMUNIDAD DE HALLAHUA, DISTRITO DE TAMBOBAMBA, PROVINCIA DE COTABAMBAS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -14.034259,
+   "LONGITUD": -72.22847,
+   "PRESUPUESTO": 1663341.59,
+   "FECHA_INICIO": "2/07/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2333052_64",
+   "CUI": 2333052,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO TECNIFICADO EN LAS COMUNIDADES DE LLANTUYHUANCA, PUMACURI, PISCHU Y UCHUHUANCARAY, DISTRITO DE TALAVERA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TALAVERA",
+   "LATITUD": -13.630631,
+   "LONGITUD": -73.41326,
+   "PRESUPUESTO": 9005068,
+   "FECHA_INICIO": "1/01/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2309745_65",
+   "CUI": 2309745,
+   "PROYECTO": "INSTALACION DE SISTEMA DE RIEGO EN EL SECTOR QQUELLO DE LA COMUNIDAD CAMPESINA DE ASACASI, PROVINCIA DE COTABAMBAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -14.01043,
+   "LONGITUD": -72.281291,
+   "PRESUPUESTO": 1261917.77,
+   "FECHA_INICIO": "2/07/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2332371_66",
+   "CUI": 2332371,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SISTEMA DE RIEGO DE LAS COMUNIDADES DE CCACCACHA, TIMPUCCHUAYCCO Y TANCARHUAYCCO, DISTRITO DE TALAVERA - ANDAHUAYLAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANDAHUAYLAS",
+   "DISTRITO": "TALAVERA",
+   "LATITUD": -13.691406,
+   "LONGITUD": -73.477911,
+   "PRESUPUESTO": 5719298.76,
+   "FECHA_INICIO": "25/09/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2305507_67",
+   "CUI": 2305507,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO EN LAS COMUNIDADES DE PUNAPAMPA, OCRABAMBA Y CCACCAHUASI DEL DISTRITO DE TAMBOBAMBA, PROVINCIA DE COTABAMBAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -13.982204,
+   "LONGITUD": -72.108484,
+   "PRESUPUESTO": 2860361.76,
+   "FECHA_INICIO": "9/04/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2335111_68",
+   "CUI": 2335111,
+   "PROYECTO": "CREACION DEL SISTEMA DE RIEGO EN LA COMUNIDAD DE TOTORHUAYLAS DEL DISTRITO DE TAMBOBAMBA, PROVINCIA DE COTABAMBAS - APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -13.951855,
+   "LONGITUD": -72.129633,
+   "PRESUPUESTO": 2245223.51,
+   "FECHA_INICIO": "3/08/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2418981_69",
+   "CUI": 2418981,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA A NIVEL PARCELARIO DEL SISTEMA DE RIEGO TECNIFICADO DE LA COMUNIDAD DE ANTUYO - DISTRITO DE TAMBOBAMBA - PROVINCIA DE COTABAMBAS - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "COTABAMBAS",
+   "DISTRITO": "TAMBOBAMBA",
+   "LATITUD": -14.06819,
+   "LONGITUD": -72.26628,
+   "PRESUPUESTO": 848771,
+   "FECHA_INICIO": "15/10/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2522802_70",
+   "CUI": 2522802,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE PROVISION DE AGUA PARA RIEGO EN LA LOCALIDAD DE MATARA DEL DISTRITO DE LAMBRAMA - PROVINCIA DE ABANCAY - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ABANCAY",
+   "DISTRITO": "LAMBRAMA",
+   "LATITUD": -13.75123,
+   "LONGITUD": -72.894017,
+   "PRESUPUESTO": 2851572,
+   "FECHA_INICIO": "3/04/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2589529_71",
+   "CUI": 2589529,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE PROVISI-N DE AGUA PARA RIEGO EN LAS LOCALIDADES DE CCARAHUATANI, FULLFUNI Y CCACHORA DEL DISTRITO DE SORAYA DE LA PROVINCIA DE AYMARAES DEL DEPARTAMENTO DE APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "AYMARAES",
+   "DISTRITO": "SORAYA",
+   "LATITUD": -14.169318,
+   "LONGITUD": -73.289301,
+   "PRESUPUESTO": 4500566.05,
+   "FECHA_INICIO": "1/01/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2570047_72",
+   "CUI": 2570047,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE SISTEMA DE RIEGO TECNIFICADO EN LA LOCALIDAD DE PACCHIPATA -SANTA ROSA ALTA DEL DISTRITO DE OCOBAMBA - PROVINCIA DE CHINCHEROS - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "OCOBAMBA",
+   "LATITUD": -13.487862,
+   "LONGITUD": -73.565183,
+   "PRESUPUESTO": 4556593.62,
+   "FECHA_INICIO": "1/05/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2482938_73",
+   "CUI": 2482938,
+   "PROYECTO": "MEJORAMIENTO DE LOS SISTEMAS DE RIEGO PARA LAS COMUNIDADES DE TAMBOPATA Y CURASCO EN EL ÁMBITO DE LOS DISTRITOS DE PROGRESO Y DISTRITO DE CURASCO - PROVINCIA DE GRAU - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "GRAU",
+   "DISTRITO": "PROGRESO",
+   "LATITUD": -14.07107,
+   "LONGITUD": -72.492975,
+   "PRESUPUESTO": 2692973.63,
+   "FECHA_INICIO": "1/05/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2136236_74",
+   "CUI": 2136236,
+   "PROYECTO": "CONSTRUCCION CANAL DE RIEGO TAMBO-VISTA ALEGRE-CHURAY, DISTRITO DE ANDAMARCA - CONCEPCION - JUNIN",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CONCEPCION",
+   "DISTRITO": "ANDAMARCA",
+   "LATITUD": -11.719716,
+   "LONGITUD": -74.804098,
+   "PRESUPUESTO": 3148494.15,
+   "FECHA_INICIO": "3/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2184535_75",
+   "CUI": 2184535,
+   "PROYECTO": "INSTALACION DE AGUA PARA RIEGO DE LOS ANEXOS DE UYO, LAUCA, ANDAMARCA, HUATA, ANTACALLA Y ANDAMAYO, DISTRITO DE ANDAMARCA - CONCEPCION - JUNIN",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CONCEPCION",
+   "DISTRITO": "ANDAMARCA",
+   "LATITUD": -11.727954,
+   "LONGITUD": -74.804802,
+   "PRESUPUESTO": 6161190.32,
+   "FECHA_INICIO": "29/05/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2376301_76",
+   "CUI": 2376301,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO, EN LOS SECTORES DE LUPO,LLAMBILLA ,ZARAYCO Y LA TOCA EN EL DISTRITO DE HUAROCHIRI-HUAROCHIRI-LIMA CENTRO POBLADO DE LUPO - DISTRITO DE HUAROCHIRI - PROVINCIA DE HUAROCHIRI - REGION LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAROCHIRI",
+   "DISTRITO": "HUAROCHIRI",
+   "LATITUD": -12.083911,
+   "LONGITUD": -76.251733,
+   "PRESUPUESTO": 8127637.91,
+   "FECHA_INICIO": "1/04/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2103754_77",
+   "CUI": 2103754,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL PARA REGADILLO SHAULLARI TRAMO CALACHACA - PILDACIACO, DISTRITO DE SANTIAGO DE ANCHUCAYA - HUAROCHIRI - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAROCHIRI",
+   "DISTRITO": "SANTIAGO DE ANCHUCAYA",
+   "LATITUD": -12.020464,
+   "LONGITUD": -76.243623,
+   "PRESUPUESTO": 3360635.34,
+   "FECHA_INICIO": "14/04/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2163481_78",
+   "CUI": 2163481,
+   "PROYECTO": "MEJORAMIENTO EL CANAL DE RIEGO SAN MIGUEL DE LUCMACOTO DISTRITO DE LEONCIO PRADO, PROVINCIA DE HUAURA, REGION LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAURA",
+   "DISTRITO": "LEONCIO PRADO",
+   "LATITUD": -11.114408,
+   "LONGITUD": -77.006496,
+   "PRESUPUESTO": 1351535,
+   "FECHA_INICIO": "4/07/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2186148_79",
+   "CUI": 2186148,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO POR GRAVEDAD CD ILUBAYA Y CANALES LATERALES ANEXO DE ILUBAYA, DISTRITO DE TORATA - MARISCAL NIETO - MOQUEGUA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "MOQUEGUA",
+   "PROVINCIA": "MARISCAL NIETO",
+   "DISTRITO": "TORATA",
+   "LATITUD": -17.061265,
+   "LONGITUD": -70.840159,
+   "PRESUPUESTO": 4562788.6,
+   "FECHA_INICIO": "7/04/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2237503_80",
+   "CUI": 2237503,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN EL ANEXO DE SANTA CRUZ, DISTRITO DE QUINISTAQUILLAS, PROVINCIA DE GENERAL SANCHEZ CERRO - MOQUEGUA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "MOQUEGUA",
+   "PROVINCIA": "GENERAL SANCHEZ CERRO",
+   "DISTRITO": "QUINISTAQUILLAS",
+   "LATITUD": -16.741906,
+   "LONGITUD": -70.864815,
+   "PRESUPUESTO": 596247.02,
+   "FECHA_INICIO": "26/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2244900_81",
+   "CUI": 2244900,
+   "PROYECTO": "MEJORAMIENTO DE LA INFRAESTRUCTURA DE RIEGO EN EL SECTOR DE AREQUIPLAKA DE LA LOCALIDAD DE CUCHUMBAYA, DISTRITO DE CUCHUMBAYA - MARISCAL NIETO - MOQUEGUA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "MOQUEGUA",
+   "PROVINCIA": "MARISCAL NIETO",
+   "DISTRITO": "CUCHUMBAYA",
+   "LATITUD": -16.777833,
+   "LONGITUD": -70.6778,
+   "PRESUPUESTO": 5642592.28,
+   "FECHA_INICIO": "5/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2220791_82",
+   "CUI": 2220791,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES DE ROMERO Y LINDERO, DISTRITO DE OLLEROS, CHACHAPOYAS-AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "OLLEROS",
+   "LATITUD": -5.952291,
+   "LONGITUD": -77.7346,
+   "PRESUPUESTO": 1934519.53,
+   "FECHA_INICIO": "1/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2180630_83",
+   "CUI": 2180630,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN LAS LOCALIDADES DE ZENLA, CLICH, VUELOPAMPA, DISTRITO DE QUINJALCA - CHACHAPOYAS - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "QUINJALCA",
+   "LATITUD": -6.056734,
+   "LONGITUD": -77.699954,
+   "PRESUPUESTO": 2452995.55,
+   "FECHA_INICIO": "18/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2266349_84",
+   "CUI": 2266349,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN EL ANEXO NUEVO GUALULO, DISTRITO DE FLORIDA - BONGARA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "BONGARA",
+   "DISTRITO": "FLORIDA",
+   "LATITUD": -5.86305,
+   "LONGITUD": -77.884547,
+   "PRESUPUESTO": 419650.16,
+   "FECHA_INICIO": "22/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2233756_85",
+   "CUI": 2233756,
+   "PROYECTO": "AMPLIACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN LA COMUNIDAD CAMPESINA DE OLTO, DISTRITO DE SAN CRISTOBAL - LUYA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "LUYA",
+   "DISTRITO": "SAN CRIST-BAL",
+   "LATITUD": -6.10187,
+   "LONGITUD": -77.968049,
+   "PRESUPUESTO": 419849.56,
+   "FECHA_INICIO": "21/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2209632_86",
+   "CUI": 2209632,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO PRESURIZADO POMACOCHAS -, DISTRITO DE LEIMEBAMBA - CHACHAPOYAS - AMAZONAS",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "LEIMEBAMBA",
+   "LATITUD": -6.72688,
+   "LONGITUD": -77.828064,
+   "PRESUPUESTO": 409976.12,
+   "FECHA_INICIO": "2/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2234151_87",
+   "CUI": 2234151,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN EL SECTOR TOCLON LOCALIDAD DE MITO, DISTRITO DE SOLOCO - CHACHAPOYAS - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "SOLOCO",
+   "LATITUD": -6.307166,
+   "LONGITUD": -77.788149,
+   "PRESUPUESTO": 377614.46,
+   "FECHA_INICIO": "23/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2170898_88",
+   "CUI": 2170898,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN EL SECTOR ZOLOCO - LOCALIDAD DE OMIA, DISTRITO DE OMIA - RODRIGUEZ DE MENDOZA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "RODRIGUEZ DE MENDOZA",
+   "DISTRITO": "OMIA",
+   "LATITUD": -6.480181,
+   "LONGITUD": -77.391206,
+   "PRESUPUESTO": 834791.04,
+   "FECHA_INICIO": "9/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2265982_89",
+   "CUI": 2265982,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO DE MALCAMAL EN LA LOCALIDAD DE PIPUS, DISTRITO DE SAN FRANCISCO DE DAGUAS - CHACHAPOYAS - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "SAN FRANCISCO DE DAGUAS",
+   "LATITUD": -6.225988,
+   "LONGITUD": -77.727821,
+   "PRESUPUESTO": 389610.03,
+   "FECHA_INICIO": "22/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2266285_90",
+   "CUI": 2266285,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN EL SECTOR SAN ANTONIO, DISTRITO DE FLORIDA - BONGARA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "BONGARA",
+   "DISTRITO": "FLORIDA",
+   "LATITUD": -5.808619,
+   "LONGITUD": -77.983086,
+   "PRESUPUESTO": 409683.41,
+   "FECHA_INICIO": "3/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2288935_91",
+   "CUI": 2288935,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN LOS SECTORES DE ZEUTA, SACRAMENTO Y RAMOSCUCHO, DISTRITO DE CUISPES - BONGARA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "BONGARA",
+   "DISTRITO": "CUISPES",
+   "LATITUD": -5.93454,
+   "LONGITUD": -77.89792,
+   "PRESUPUESTO": 1127326.71,
+   "FECHA_INICIO": "13/10/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2328774_92",
+   "CUI": 2328774,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN LOS SECTORES SAN JUAN Y GUILIPE -, DISTRITO DE LEIMEBAMBA - CHACHAPOYAS - AMAZONAS",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "CHACHAPOYAS",
+   "DISTRITO": "LEIMEBAMBA",
+   "LATITUD": -6.69336,
+   "LONGITUD": -77.796517,
+   "PRESUPUESTO": 2044914,
+   "FECHA_INICIO": "13/10/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2321189_93",
+   "CUI": 2321189,
+   "PROYECTO": "MEJORAMIENTO DE LA INFRAESTRUCTURA DE RIEGO CANAL TOMA ALTA - PRINCIPAL, DISTRITO DE EL PARCO - BAGUA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "BAGUA",
+   "DISTRITO": "EL PARCO",
+   "LATITUD": -5.616798,
+   "LONGITUD": -78.446405,
+   "PRESUPUESTO": 5322248.18,
+   "FECHA_INICIO": "24/11/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2309661_94",
+   "CUI": 2309661,
+   "PROYECTO": "CREACION, INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN EL SECTOR VALENCIA, DISTRITO DE ARAMANGO - BAGUA - AMAZONAS",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "BAGUA",
+   "DISTRITO": "ARAMANGO",
+   "LATITUD": -5.48323,
+   "LONGITUD": -78.473201,
+   "PRESUPUESTO": 4941887.81,
+   "FECHA_INICIO": "13/11/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2166853_95",
+   "CUI": 2166853,
+   "PROYECTO": "MEJORAMIENTO SISTEMA DE RIEGO NARANJOS-CANAL EL TIGRE",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "UTCUBAMBA",
+   "DISTRITO": "CAJARURO",
+   "LATITUD": -5.763766,
+   "LONGITUD": -78.317069,
+   "PRESUPUESTO": 6520930.26,
+   "FECHA_INICIO": "1/05/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2286826_96",
+   "CUI": 2286826,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO EN LOS ANEXOS DE LAS PALMAS, PUTIQUERO, MOLINETE, CATANEO, TIOPAMPA Y LA FILA YESO, DISTRITO DE SAN FRANCISCO DEL YESO - LUYA - AMAZONAS",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "AMAZONAS",
+   "PROVINCIA": "LUYA",
+   "DISTRITO": "SAN FRANCISCO DE YESO",
+   "LATITUD": -6.710721,
+   "LONGITUD": -77.869082,
+   "PRESUPUESTO": 5124840.92,
+   "FECHA_INICIO": "29/11/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2141991_97",
+   "CUI": 2141991,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO JESUS - CHUCO, DISTRITO DE JESUS - CAJAMARCA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CAJAMARCA",
+   "DISTRITO": "JESÁS",
+   "LATITUD": -7.258779,
+   "LONGITUD": -78.372796,
+   "PRESUPUESTO": 6856698.39,
+   "FECHA_INICIO": "16/08/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2207444_98",
+   "CUI": 2207444,
+   "PROYECTO": "INSTALACION DE BOCATOMA Y MEJORAMIENTO DE CANAL DE RIEGO TRES MOLINOS,DISTRITO DE ASUNCION-CAJAMARCA-CAJAMARCA.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CAJAMARCA",
+   "DISTRITO": "ASUNCI-N",
+   "LATITUD": -7.309459,
+   "LONGITUD": -78.5481,
+   "PRESUPUESTO": 8458478.87,
+   "FECHA_INICIO": "4/03/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175759_99",
+   "CUI": 2175759,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO DE LAS COMUNIDADES DE OJO DE AGUA - LA PUCARA, DISTRITO DE CONCHAN - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "CONCHAN",
+   "LATITUD": -6.460962,
+   "LONGITUD": -78.663427,
+   "PRESUPUESTO": 3734296.95,
+   "FECHA_INICIO": "7/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2187362_100",
+   "CUI": 2187362,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL SERVICIO DE RIEGO DEL CANAL PUENTE ROJO - SAN CARLOS, LAJAS, DISTRITO DE LAJAS - CHOTA - CAJAMARCA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "LAJAS",
+   "LATITUD": -6.541284,
+   "LONGITUD": -78.705263,
+   "PRESUPUESTO": 3979453.1,
+   "FECHA_INICIO": "1/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2188410_101",
+   "CUI": 2188410,
+   "PROYECTO": "MEJORAMIENTO Y CREACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO DEL CANAL OLMOS, DISTRITO DE LAJAS - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "LAJAS",
+   "LATITUD": -6.613173,
+   "LONGITUD": -78.699745,
+   "PRESUPUESTO": 3917215.51,
+   "FECHA_INICIO": "18/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2184594_102",
+   "CUI": 2184594,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES QUIHUATE - CHAUMA - TAYAPAMPA, CASERIO CULQUIMARCA, DISTRITO DE COSPAN - CAJAMARCA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CAJAMARCA",
+   "DISTRITO": "COSPAN",
+   "LATITUD": -7.444766,
+   "LONGITUD": -78.589855,
+   "PRESUPUESTO": 4569634.71,
+   "FECHA_INICIO": "20/04/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2236340_103",
+   "CUI": 2236340,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES PATACHACRA, SANTA ROSA, CHADIN, GUALQUI, LIMACHE, NARANJO Y GUAYABAS EN EL DISTRITO DE CHADIN, PROVINCIA DE CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "CHADIN",
+   "LATITUD": -6.461909,
+   "LONGITUD": -78.426564,
+   "PRESUPUESTO": 6010316.1,
+   "FECHA_INICIO": "14/12/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2245335_104",
+   "CUI": 2245335,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO TRANCA EL COLOCHE LOCALIDAD DE HUAMBOS, DISTRITO DE HUAMBOS - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "HUAMBOS",
+   "LATITUD": -6.454097,
+   "LONGITUD": -78.958957,
+   "PRESUPUESTO": 3913843.47,
+   "FECHA_INICIO": "19/09/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2245116_105",
+   "CUI": 2245116,
+   "PROYECTO": "MEJORAMIENTO DE LA INFRAESTRUCTURA DE RIEGO EN LOS SECTORES DE EL OBRERO, SAN LUIS DE AYURAN, SAN LORENZO ATAHUALPA, DISTRITO DE QUEROCOTO - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "QUEROCOTO",
+   "LATITUD": -6.391404,
+   "LONGITUD": -79.060098,
+   "PRESUPUESTO": 8520374.58,
+   "FECHA_INICIO": "30/12/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2239336_106",
+   "CUI": 2239336,
+   "PROYECTO": "INSTALACION DE SISTEMA DE RIEGO POR GRAVEDAD EN LOS CASERIOS DE VISTA ALEGRE, VENTANILLA, EL ROBLE Y PAN DE AZUCAR, DISTRITO DE PULAN - SANTA CRUZ - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "SANTA CRUZ",
+   "DISTRITO": "PULAN",
+   "LATITUD": -6.71632,
+   "LONGITUD": -78.918169,
+   "PRESUPUESTO": 4344765.33,
+   "FECHA_INICIO": "1/06/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2248278_107",
+   "CUI": 2248278,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL OJO DE AGUA SANGAL TRAMO PUJUPE ALTO, DISTRITO DE HUALGAYOC - HUALGAYOC - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "HUALGAYOC",
+   "DISTRITO": "HUALGAYOC",
+   "LATITUD": -6.707625,
+   "LONGITUD": -78.605141,
+   "PRESUPUESTO": 1423083.87,
+   "FECHA_INICIO": "26/11/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2248279_108",
+   "CUI": 2248279,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL TAMPLAN COLPA TRAMO MORAN PATA, DISTRITO DE HUALGAYOC - HUALGAYOC - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "HUALGAYOC",
+   "DISTRITO": "HUALGAYOC",
+   "LATITUD": -6.673833,
+   "LONGITUD": -78.612342,
+   "PRESUPUESTO": 950468.87,
+   "FECHA_INICIO": "27/10/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175767_109",
+   "CUI": 2175767,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO LOS ANGELES EN EL CASERIO NUEVO SAN JUAN BAJO, DISTRITO DE HUALGAYOC - HUALGAYOC - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "HUALGAYOC",
+   "DISTRITO": "HUALGAYOC",
+   "LATITUD": -6.781581,
+   "LONGITUD": -78.546167,
+   "PRESUPUESTO": 537417.56,
+   "FECHA_INICIO": "10/10/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2161564_110",
+   "CUI": 2161564,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN LA LOCALIDAD EL PILCO , DISTRITO DE TACABAMBA - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "TACABAMBA",
+   "LATITUD": -6.379071,
+   "LONGITUD": -78.561926,
+   "PRESUPUESTO": 345818.82,
+   "FECHA_INICIO": "16/01/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2312329_111",
+   "CUI": 2312329,
+   "PROYECTO": "IRRIGACION SAN ANTONIO DE HUARANGO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "SAN IGNACIO",
+   "DISTRITO": "HUARANGO",
+   "LATITUD": -5.213657,
+   "LONGITUD": -78.767405,
+   "PRESUPUESTO": 38010606.21,
+   "FECHA_INICIO": "4/01/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2305022_112",
+   "CUI": 2305022,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO LOS BERROS CASERIO LA QUISPA, DEL CENTRO POBLADO ROSARIO DE POLLOC, DISTRITO DE ENCANADA - CAJAMARCA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CAJAMARCA",
+   "DISTRITO": "ENCAÑADA",
+   "LATITUD": -7.117747,
+   "LONGITUD": -78.325545,
+   "PRESUPUESTO": 2712470.69,
+   "FECHA_INICIO": "5/01/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2376648_113",
+   "CUI": 2376648,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA PARA RIEGO EN LAS LOCALIDADES DE MARCOPATA, Y NUEVO TRIUNFO CHALAMARCA, DISTRITO DE CHALAMARCA - CHOTA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CHOTA",
+   "DISTRITO": "CHALAMARCA",
+   "LATITUD": -6.521078,
+   "LONGITUD": -78.452303,
+   "PRESUPUESTO": 6853277.78,
+   "FECHA_INICIO": "21/11/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2334702_114",
+   "CUI": 2334702,
+   "PROYECTO": "CREACION DEL SISTEMA DE RIEGO POR ASPERSION EN EL CASERIO CHUGURCILLO, DISTRITO DE HUALGAYOC - HUALGAYOC - CAJAMARCA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "HUALGAYOC",
+   "DISTRITO": "HUALGAYOC",
+   "LATITUD": -6.757754,
+   "LONGITUD": -78.548528,
+   "PRESUPUESTO": 4188000.99,
+   "FECHA_INICIO": "7/12/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2340195_115",
+   "CUI": 2340195,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO, EN LA MARGEN DERECHA DEL RIO SHANUSI, SECTOR INDEPENDENCIA, NUEVO JAEN, SUNIPLAYA, TUPAC AMARU Y LA FORIDA, DISTRITO DE YURIMAGUAS, PROVINCIA DE ALTO AMAZONAS, REGION LORETO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LORETO",
+   "PROVINCIA": "ALTO AMAZONAS",
+   "DISTRITO": "YURIMAGUAS",
+   "LATITUD": -5.960136,
+   "LONGITUD": -76.134359,
+   "PRESUPUESTO": 24009510.08,
+   "FECHA_INICIO": "6/01/2022",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2621427_116",
+   "CUI": 2621427,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LAS CADENAS PRODUCTIVAS DE MAÍZ Y PLÁTANO EN LOS DISTRITOS DE LA PROVINCIA DE PUTUMAYO DEL DEPARTAMENTO DE LORETO",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "LORETO",
+   "PROVINCIA": "PUTUMAYO",
+   "DISTRITO": "PUTUMAYO",
+   "LATITUD": -2.446809,
+   "LONGITUD": -72.668,
+   "PRESUPUESTO": 2055569.39,
+   "FECHA_INICIO": "1/01/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2531673_117",
+   "CUI": 2531673,
+   "PROYECTO": "MEJORAMIENTO DE LA COMPETITIVIDAD EN LA CADENA PRODUCTIVA DEL LIM-N TAHITÍ EN 19 LOCALIDADES EN LOS DISTRITOS DE POLVORA, TOCACHE Y UCHIZA DE LA PROVINCIA DE TOCACHE - DEPARTAMENTO DE SAN MARTIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "TOCACHE",
+   "DISTRITO": "TOCACHE",
+   "LATITUD": -8.1866,
+   "LONGITUD": -76.509793,
+   "PRESUPUESTO": 130792.81,
+   "FECHA_INICIO": "26/02/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2587764_118",
+   "CUI": 2587764,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN TECNOLOGIAS Y CAPACIDADES TECNICAS EN EL CULTIVO DE CACAO DISTRITO DE EL PORVENIR DE LA PROVINCIA DE SAN MARTIN DEL DEPARTAMENTO DE SAN MARTIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "SAN MARTIN",
+   "DISTRITO": "EL PORVENIR",
+   "LATITUD": -6.21165,
+   "LONGITUD": -75.800897,
+   "PRESUPUESTO": 611222.72,
+   "FECHA_INICIO": "22/04/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2114068_119",
+   "CUI": 2114068,
+   "PROYECTO": "AMPLIACION Y MEJORAMIENTO DEL CANAL PRINCIPAL DEL SISTEMA DE RIEGO CONSTELACION, DISTRITO DE YURACYACU, PROVINCIA DE RIOJA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "RIOJA",
+   "DISTRITO": "YURACYACU",
+   "LATITUD": -5.939333,
+   "LONGITUD": -77.268492,
+   "PRESUPUESTO": 5327984,
+   "FECHA_INICIO": "11/03/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2134807_120",
+   "CUI": 2134807,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL SUBLATERAL DE RIEGO ANISETO DAVILA TORRES - COMITE DE REGANTES PRIMERO DE OCTUBRE - MORALES - SAN MARTIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "SAN MARTIN",
+   "DISTRITO": "MORALES",
+   "LATITUD": -6.493205,
+   "LONGITUD": -76.428362,
+   "PRESUPUESTO": 455517.14,
+   "FECHA_INICIO": "1/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2134992_121",
+   "CUI": 2134992,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL SUBLATERAL DE RIEGO TEODORA MELENDEZ DE TORRES - COMITE DE REGANTES PRIMERO DE OCTUBRE - MORALES - SAN MARTIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "SAN MARTIN",
+   "DISTRITO": "MORALES",
+   "LATITUD": -6.500222,
+   "LONGITUD": -76.419989,
+   "PRESUPUESTO": 335281.32,
+   "FECHA_INICIO": "27/11/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2608469_122",
+   "CUI": 2608469,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN SOSTENIBLE DEL CULTIVO DE CAFE EN 11 LOCALIDADES DEL DISTRITO DE SHUNTE DE LA PROVINCIA DE TOCACHE DEL DEPARTAMENTO DE SAN MARTIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "SAN MARTIN",
+   "PROVINCIA": "TOCACHE",
+   "DISTRITO": "SHUNTE",
+   "LATITUD": -8.351941,
+   "LONGITUD": -76.728449,
+   "PRESUPUESTO": 1603887.42,
+   "FECHA_INICIO": "1/04/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2210027_123",
+   "CUI": 2210027,
+   "PROYECTO": "MEJORAMIENTO CANAL DE RIEGO LOMA LARGA - SALLIQUE- JAEN - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "JAEN",
+   "DISTRITO": "SALLIQUE",
+   "LATITUD": -5.660926,
+   "LONGITUD": -79.279928,
+   "PRESUPUESTO": 2584291.08,
+   "FECHA_INICIO": "21/12/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2075870_124",
+   "CUI": 2075870,
+   "PROYECTO": "MEJORAMIENTO DE LOS CANALES EL TINGO, LA ESPINA AMARILLA Y EL MOLINO C.P.M. POLLOC, DISTRITO DE ENCANADA - CAJAMARCA - CAJAMARCA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CAJAMARCA",
+   "PROVINCIA": "CAJAMARCA",
+   "DISTRITO": "ENCAÑADA",
+   "LATITUD": -7.127045,
+   "LONGITUD": -78.32269,
+   "PRESUPUESTO": 2025371.87,
+   "FECHA_INICIO": "23/07/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2157984_125",
+   "CUI": 2157984,
+   "PROYECTO": "INSTALACION DEL CANAL DE IRRIGACION HUANTUC-CHUQUIS-HUANCAN, DISTRITO DE CHUQUIS-DOS DE MAYO- HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "DOS DE MAYO",
+   "DISTRITO": "CHUQUIS",
+   "LATITUD": -9.663694,
+   "LONGITUD": -76.700921,
+   "PRESUPUESTO": 11247538.36,
+   "FECHA_INICIO": "21/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2123198_126",
+   "CUI": 2123198,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO HUACHAG-CHUMIPATA-TAPTASH EN EL DISTRITO DE LA UNION, PROVINCIA DE DOS DE MAYO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "DOS DE MAYO",
+   "DISTRITO": "LA UNI-N",
+   "LATITUD": -9.887331,
+   "LONGITUD": -76.811072,
+   "PRESUPUESTO": 4184706.04,
+   "FECHA_INICIO": "18/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2174944_127",
+   "CUI": 2174944,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION INTEGRAL DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE SANTA ROSA DE CHINGAS, DISTRITO DE HUACAYBAMBA, PROVINCIA DE HUACAYBAMBA - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "HUACAYBAMBA",
+   "DISTRITO": "HUACAYBAMBA",
+   "LATITUD": -9.05335,
+   "LONGITUD": -76.923414,
+   "PRESUPUESTO": 3583619.04,
+   "FECHA_INICIO": "4/03/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215556_128",
+   "CUI": 2215556,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DE LA INFRAESTRUCTURA DE RIEGO QUIOLLACOHA - HUANGOTO, DISTRITO DE CHURUBAMBA - HUANUCO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "HUANUCO",
+   "DISTRITO": "CHURUBAMBA",
+   "LATITUD": -9.790513,
+   "LONGITUD": -76.14827,
+   "PRESUPUESTO": 1385580.11,
+   "FECHA_INICIO": "7/07/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2183179_129",
+   "CUI": 2183179,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO LACSHA, EN LAS LOCALIDADES DE JOSE OLAYA, TOLDORUME, SANTA ROSA, CONDORCANCHA Y AGOJIRCA, DISTRITO DE BANOS - LAURICOCHA - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "LAURICOCHA",
+   "DISTRITO": "BAÑOS",
+   "LATITUD": -10.129823,
+   "LONGITUD": -76.802043,
+   "PRESUPUESTO": 15984515.56,
+   "FECHA_INICIO": "18/07/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2208594_130",
+   "CUI": 2208594,
+   "PROYECTO": "INSTALACION DEL CANAL DE RIEGO ANCAYPUAG CASHAYOG, DISTRITO DE SAN RAFAEL -PROVINCIA DE AMBO, REGION - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "AMBO",
+   "DISTRITO": "SAN RAFAEL",
+   "LATITUD": -10.313468,
+   "LONGITUD": -76.194451,
+   "PRESUPUESTO": 1629968.45,
+   "FECHA_INICIO": "19/04/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2180612_131",
+   "CUI": 2180612,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE YAPAC, DISTRITO DE COLPAS - AMBO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "AMBO",
+   "DISTRITO": "COLPAS",
+   "LATITUD": -10.302049,
+   "LONGITUD": -76.415684,
+   "PRESUPUESTO": 2358382.43,
+   "FECHA_INICIO": "19/04/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2180522_132",
+   "CUI": 2180522,
+   "PROYECTO": "CONSTRUCCION CANAL DE RIEGO RANGRA -GONGAPATA PUCAJAGA DISTRITO DE MOLINO PACHITEA -HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "PACHITEA",
+   "DISTRITO": "MOLINO",
+   "LATITUD": -10.003357,
+   "LONGITUD": -76.027163,
+   "PRESUPUESTO": 2255030.74,
+   "FECHA_INICIO": "18/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2161905_133",
+   "CUI": 2161905,
+   "PROYECTO": "MEJORAMIENTO DE LOS CANALES DE IRRIGACION DE LA MARGEN DERECHA DEL DISTRITO DE TOMAY KICHWA - AMBO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "AMBO",
+   "DISTRITO": "TOMAY KICHWA",
+   "LATITUD": -10.08536,
+   "LONGITUD": -76.216094,
+   "PRESUPUESTO": 25091596.32,
+   "FECHA_INICIO": "14/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2162830_134",
+   "CUI": 2162830,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO POGRIN, DISTRITO DE JACAS GRANDE - HUAMALIES - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "HUAMALIES",
+   "DISTRITO": "JACAS GRANDE",
+   "LATITUD": -9.567036,
+   "LONGITUD": -76.723357,
+   "PRESUPUESTO": 11250824.46,
+   "FECHA_INICIO": "12/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2314538_135",
+   "CUI": 2314538,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE RAYHUAN, DISTRITO DE CAYNA - AMBO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "AMBO",
+   "DISTRITO": "CAYNA",
+   "LATITUD": -10.285258,
+   "LONGITUD": -76.369721,
+   "PRESUPUESTO": 2518715,
+   "FECHA_INICIO": "3/04/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2200781_136",
+   "CUI": 2200781,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO DEL CANAL SOGORAGRA RONDOBAMBA, DISTRITO APARICIOPOMARES,PROVINCIA YAROWILCA,DEPARTAMENTO HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "YAROWILCA",
+   "DISTRITO": "APARICIO POMARES",
+   "LATITUD": -9.729106,
+   "LONGITUD": -76.584609,
+   "PRESUPUESTO": 1245017,
+   "FECHA_INICIO": "3/05/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2251651_137",
+   "CUI": 2251651,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO CARACOCHA - HUALLACAYAN, DISTRITO DE QUISQUI, PROVINCIA Y DEPARTAMENTO DE HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "HUANUCO",
+   "DISTRITO": "QUISQUI (KICHKI)",
+   "LATITUD": -9.880727,
+   "LONGITUD": -76.482269,
+   "PRESUPUESTO": 892018,
+   "FECHA_INICIO": "17/04/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2333877_138",
+   "CUI": 2333877,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO YANAGALAN, EN BENEFICIO DE LOS SECTORES SAN LUIS DE UCRUPAMPA, SAN ANTONIO DE ACAPA Y EL PORVENIR, DISTRITO DE BANOS - LAURICOCHA - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "LAURICOCHA",
+   "DISTRITO": "BAÑOS",
+   "LATITUD": -10.040013,
+   "LONGITUD": -76.732342,
+   "PRESUPUESTO": 7807580.79,
+   "FECHA_INICIO": "19/09/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2304874_139",
+   "CUI": 2304874,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS EN LA CADENA PRODUCTIVA DEL CULTIVO DE CACAO EN 13 CASERIOS, DISTRITO DE HERMILIO VALDIZAN - LEONCIO PRADO - HUANUCO",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "LEONCIO PRADO",
+   "DISTRITO": "HERMILIO VALDIZAN",
+   "LATITUD": -9.131791,
+   "LONGITUD": -75.835996,
+   "PRESUPUESTO": 927114.1,
+   "FECHA_INICIO": "3/02/2021",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2074948_140",
+   "CUI": 2074948,
+   "PROYECTO": "CONSTRUCCION DE IRRIGACION DE PAMPARCA DEL, DISTRITO DE HUACHAC - CHUPACA - JUNINN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHUPACA",
+   "DISTRITO": "HUACHAC",
+   "LATITUD": -12.035786,
+   "LONGITUD": -75.342119,
+   "PRESUPUESTO": 4798032.56,
+   "FECHA_INICIO": "8/04/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2128766_141",
+   "CUI": 2128766,
+   "PROYECTO": "MEJORAMIENTO Y REHABILITACION DEL CANAL CIMIRM EN EL DISTRITO DE HUAMALI, PROVINCIA DE JAUJA - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "JAUJA",
+   "DISTRITO": "HUAMALI",
+   "LATITUD": -11.819381,
+   "LONGITUD": -75.409742,
+   "PRESUPUESTO": 6418270.14,
+   "FECHA_INICIO": "6/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224117_142",
+   "CUI": 2224117,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO DEL ANEXO DE COYLLOR, DISTRITO DE SAN AGUSTIN - HUANCAYO - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "HUANCAYO",
+   "DISTRITO": "SAN AGUSTÍN",
+   "LATITUD": -12.005886,
+   "LONGITUD": -75.261292,
+   "PRESUPUESTO": 2556140.75,
+   "FECHA_INICIO": "28/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2210034_143",
+   "CUI": 2210034,
+   "PROYECTO": "MEJORAMIENTO CANALES DE RIEGO DEL DISTRITO DE HUALHUAS-HUANCAYO-JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "HUANCAYO",
+   "DISTRITO": "HUALHUAS",
+   "LATITUD": -11.980101,
+   "LONGITUD": -75.252228,
+   "PRESUPUESTO": 2983180.37,
+   "FECHA_INICIO": "4/03/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2174980_144",
+   "CUI": 2174980,
+   "PROYECTO": "MEJORAMIENTO DE CANALES LATERALES ZONA BAJA,DISTRITO DE SICAYA-HUANCAYO-JUNIN",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "HUANCAYO",
+   "DISTRITO": "SICAYA",
+   "LATITUD": -12.002332,
+   "LONGITUD": -75.280143,
+   "PRESUPUESTO": 2986475.03,
+   "FECHA_INICIO": "15/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175769_145",
+   "CUI": 2175769,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO PLAN MERYS, ORCOTUNA - SICAYA - PILCOMAYO, DISTRITO DE SICAYA - HUANCAYO - JUNIN",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "HUANCAYO",
+   "DISTRITO": "ORCOTUNA",
+   "LATITUD": -11.940415,
+   "LONGITUD": -75.314274,
+   "PRESUPUESTO": 9950365.91,
+   "FECHA_INICIO": "25/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175238_146",
+   "CUI": 2175238,
+   "PROYECTO": "MEJORAMIENTO DE LA RED DE CANALES DEL COMITE DE USUARIOS DE RIEGO DEL LATERAL A-2 CHONGOS BAJO - 3 DE DICIEMBRE, DISTRITO DE CHONGOS BAJO - CHUPACA - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHUPACA",
+   "DISTRITO": "CHONGOS BAJO",
+   "LATITUD": -12.109191,
+   "LONGITUD": -75.266185,
+   "PRESUPUESTO": 1923579.24,
+   "FECHA_INICIO": "30/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175009_147",
+   "CUI": 2175009,
+   "PROYECTO": "MEJORAMIENTO DE INFRAESTRUCTURA DEL SISTEMA DE RIEGO CHONGOS BAJO - TINYARI, DISTRITO DE CHONGOS BAJO - CHUPACA - JUNIN",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHUPACA",
+   "DISTRITO": "CHONGOS BAJO",
+   "LATITUD": -12.132457,
+   "LONGITUD": -75.27836,
+   "PRESUPUESTO": 5590064.64,
+   "FECHA_INICIO": "30/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2179038_148",
+   "CUI": 2179038,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN LOS ANEXOS DE PROGRESO Y SAN ROQUE, Y LOS BARRIOS SAN FRANCISCO, CHAMBINA, YACOTO MANTARO Y SAN PEDRO, DISTRITO DE SANO - HUANCAYO - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "HUANCAYO",
+   "DISTRITO": "SAÑO",
+   "LATITUD": -11.965725,
+   "LONGITUD": -75.261922,
+   "PRESUPUESTO": 4017603.75,
+   "FECHA_INICIO": "15/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2303082_149",
+   "CUI": 2303082,
+   "PROYECTO": "CREACION DE BOCATOMA Y MEJORAMIENTO DEL CANAL DE RIEGO DEL PARAJE CARHUAMARAN SAN ANTONIO LEGUA, DISTRITO DE LEONOR ORDONEZ - JAUJA - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "JAUJA",
+   "DISTRITO": "LEONOR ORD-ÑEZ",
+   "LATITUD": -11.842091,
+   "LONGITUD": -75.414724,
+   "PRESUPUESTO": 3792765.04,
+   "FECHA_INICIO": "1/06/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2284495_150",
+   "CUI": 2284495,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO HUAYHUASCA HUANCHAR, DISTRITO DE SANTA ROSA DE OCOPA - CONCEPCION - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CONCEPCION",
+   "DISTRITO": "SANTA ROSA DE OCOPA",
+   "LATITUD": -11.8742,
+   "LONGITUD": -75.323867,
+   "PRESUPUESTO": 2454043.02,
+   "FECHA_INICIO": "27/08/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2310041_151",
+   "CUI": 2310041,
+   "PROYECTO": "MEJORAMIENTO E INSTALACION DEL RESERVORIO PARA EL SERVICIO DE AGUA PARA RIEGO DE LA LAGUNA DE HUACRACOCHA PARA EL PARAJE DE HUASIPAMPA, LOCALIDAD DE SAN FRANCISCO, DISTRITO DE CURICACA - JAUJA - JUNIN",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "JAUJA",
+   "DISTRITO": "CURICACA",
+   "LATITUD": -11.722504,
+   "LONGITUD": -75.697576,
+   "PRESUPUESTO": 2006487.84,
+   "FECHA_INICIO": "9/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2324717_152",
+   "CUI": 2324717,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA AGROFORESTAL DEL CULTIVO DE CAFÉ EN EL, DISTRITO DE PERENE - CHANCHAMAYO - JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHANCHAMAYO",
+   "DISTRITO": "PERENE",
+   "LATITUD": -10.947396,
+   "LONGITUD": -75.224847,
+   "PRESUPUESTO": 4572352.5,
+   "FECHA_INICIO": "0/01/1900",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2488260_153",
+   "CUI": 2488260,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE ASISTENCIA TÉCNICA Y CAPACITACIÓN PARA EL DESARROLLO DE 5 CADENAS PRODUCTIVAS AGRÍCOLAS DE PEQUEÑOS PRODUCTORES EN 14 MICROCUENCAS DE 6 DISTRITOS DE LA PROVINCIA DE CHANCHAMAYO - DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHANCHAMAYO",
+   "DISTRITO": "CHANCHAMAYO",
+   "LATITUD": -11.056714,
+   "LONGITUD": -75.32754,
+   "PRESUPUESTO": 6992293.64,
+   "FECHA_INICIO": "18/06/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2589826_154",
+   "CUI": 2589826,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LAS 3 CADENAS PRODUCTIVAS AGRÍCOLAS DE PEQUEÑOS PRODUCTORES EN 10 MICROCUENCAS DEL DISTRITO DE RIO NEGRO DE LA PROVINCIA DE SATIPO DEL DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "SATIPO",
+   "DISTRITO": "RIO NEGRO",
+   "LATITUD": -10.981426,
+   "LONGITUD": -74.587752,
+   "PRESUPUESTO": 3738255.66,
+   "FECHA_INICIO": "1/07/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2604095_155",
+   "CUI": 2604095,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN PIÑA GOLDEN MD2 EN LOS DISTRITOS DE SATIPO, COVIRIALI, RIO NEGRO Y DISTRITO DE PANGOA DE LA PROVINCIA DE SATIPO DEL DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "SATIPO",
+   "DISTRITO": "COVIRIALI",
+   "LATITUD": -11.305094,
+   "LONGITUD": -74.657978,
+   "PRESUPUESTO": 1576769.33,
+   "FECHA_INICIO": "1/08/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2613878_156",
+   "CUI": 2613878,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN CITRICOS Y PALTOS EN LA CUENCA DEL PERENE, DISTRITO DE RIO TAMBO DE LA PROVINCIA DE SATIPO DEL DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "SATIPO",
+   "DISTRITO": "RÍO TAMBO",
+   "LATITUD": -10.974746,
+   "LONGITUD": -74.621917,
+   "PRESUPUESTO": 1335961.06,
+   "FECHA_INICIO": "7/02/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2506077_157",
+   "CUI": 2506077,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE APOYO AL DESARROLLO PRODUCTIVO DEL CULTIVO DE CAFÉ ESPECIAL Y CACAO AROMÁTICO EN 21 LOCALIDADES DEL DISTRITO DE LLAYLLA - PROVINCIA DE SATIPO - DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "SATIPO",
+   "DISTRITO": "LLAYLLA",
+   "LATITUD": -11.397647,
+   "LONGITUD": -74.538929,
+   "PRESUPUESTO": 999806.7,
+   "FECHA_INICIO": "7/01/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2159547_158",
+   "CUI": 2159547,
+   "PROYECTO": "AMPLIACION DEL SISTEMA DE RIEGO ALGAPA - CLUSMAN, DEL DISTRITO DE VILCABAMBA, PROVINCIA DE DANIEL ALCIDES CARRION - PASCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "DANIEL ALCIDES CARRION",
+   "DISTRITO": "VILCABAMBA",
+   "LATITUD": -10.478663,
+   "LONGITUD": -76.446939,
+   "PRESUPUESTO": 3093158.93,
+   "FECHA_INICIO": "21/08/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2208508_159",
+   "CUI": 2208508,
+   "PROYECTO": "INSTALACION DE UN SISTEMA DE RIEGO ENTUBADO EN HUARO HUAGANAN MARCA MARCA QUIPIL CHICO AYAJAMACUNAN - HUAMBRAC , DISTRITO DE PAUCARTAMBO - PASCO - PASCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "PASCO",
+   "DISTRITO": "PAUCARTAMBO",
+   "LATITUD": -10.797627,
+   "LONGITUD": -75.72836,
+   "PRESUPUESTO": 883942.07,
+   "FECHA_INICIO": "3/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2220725_160",
+   "CUI": 2220725,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN EL ANEXO DE PAMPAMARCA ALTA C.P. DE SANTA ISABEL, DISTRITO DE PAUCARTAMBO - PASCO - PASCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "PASCO",
+   "DISTRITO": "PAUCARTAMBO",
+   "LATITUD": -10.738086,
+   "LONGITUD": -75.633829,
+   "PRESUPUESTO": 753064.61,
+   "FECHA_INICIO": "3/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2317014_161",
+   "CUI": 2317014,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO TECNIFICADO EN LOS PREDIOS DE LAS LOCALIDADES DE TAMBOPATA, SHAURA Y HUANCAYOG, DISTRITO DE HUARIACA - PASCO - PASCO",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "PASCO",
+   "DISTRITO": "HUARIACA",
+   "LATITUD": -10.453494,
+   "LONGITUD": -76.19375,
+   "PRESUPUESTO": 1780362,
+   "FECHA_INICIO": "22/11/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2292964_162",
+   "CUI": 2292964,
+   "PROYECTO": "INSTALACION DE SERVICIOS DE AGUA DE PARA RIEGO EN LOS SECTORES DE OLLUCO PATA, QUISHUARNIYOC, BURRICO HUANNUSHAN E ISCALON DEL CENTRO POBLADO DE LA MERCED DE JARRIA, DISTRITO DE PALLANCHACRA - PASCO - PASCO",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "PASCO",
+   "DISTRITO": "PALLANCHACRA",
+   "LATITUD": -10.468315,
+   "LONGITUD": -76.243067,
+   "PRESUPUESTO": 2081950.66,
+   "FECHA_INICIO": "18/06/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2300071_163",
+   "CUI": 2300071,
+   "PROYECTO": "INSTALACION DE SISTEMA DE RIEGO TECNIFICADO EN EL SECTOR DE MANTACOCHA DISTRITO DE SAN PEDRO DE PILLAO, PROVINCIA DE DANIEL ALCIDES CARRION - PASCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "PASCO",
+   "PROVINCIA": "DANIEL ALCIDES CARRION",
+   "DISTRITO": "SAN PEDRO DE PILLAO",
+   "LATITUD": -10.407101,
+   "LONGITUD": -76.519351,
+   "PRESUPUESTO": 3006647.78,
+   "FECHA_INICIO": "28/11/2022",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2515779_164",
+   "CUI": 2515779,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO POR INUNDACION EN LAS COMUNIDADES DE VALLE DE COLCA Y SANTA ROSA DISTRITO DE ACRAQUIA - PROVINCIA DE TAYACAJA - DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "ACRAQUIA",
+   "LATITUD": -12.40693,
+   "LONGITUD": -74.925359,
+   "PRESUPUESTO": 1739869.01,
+   "FECHA_INICIO": "1/07/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2220720_165",
+   "CUI": 2220720,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO DE CRUZPAMPA EN EL CENTRO POBLADO DE SEBASTIAN BARRANCA, DISTRITO DE PILCHACA, PROVINCIA DE HUANCAVELICA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUANCAVELICA",
+   "DISTRITO": "PILCHACA",
+   "LATITUD": -12.405219,
+   "LONGITUD": -75.10781,
+   "PRESUPUESTO": 2509480,
+   "FECHA_INICIO": "1/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2123173_166",
+   "CUI": 2123173,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO DEL C.P. AÑANCUSI, DISTRITO DE ACORIA - HUANCAVELICA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUANCAVELICA",
+   "DISTRITO": "ACORIA",
+   "LATITUD": -12.592956,
+   "LONGITUD": -74.713191,
+   "PRESUPUESTO": 2614533.36,
+   "FECHA_INICIO": "1/09/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2104591_167",
+   "CUI": 2104591,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DE CANALES DE IRRIGACION DEL VALLE INTERANDINO DE CHINCHO, DISTRITO DE CHINCHO - ANGARAES - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "ANGARAES",
+   "DISTRITO": "CHINCHO",
+   "LATITUD": -13.021799,
+   "LONGITUD": -74.361687,
+   "PRESUPUESTO": 8461978.21,
+   "FECHA_INICIO": "27/05/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2118660_168",
+   "CUI": 2118660,
+   "PROYECTO": "CONSTRUCCION CANAL DE RIEGO SALCABAMBA - CAYMO - PATAY - AYACCOCHA - MOLLEPATA, DISTRITO DE SALCABAMBA - TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "SALCABAMBA",
+   "LATITUD": -12.199584,
+   "LONGITUD": -74.781363,
+   "PRESUPUESTO": 4309106.8,
+   "FECHA_INICIO": "6/01/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2209957_169",
+   "CUI": 2209957,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SISTEMA DE RIEGO ALUMBRE CCARAYOCC - AMAPOLA ROSASPAMPA, DISTRITO DE DANIEL HERNANDEZ, PROVINCIA DE TAYACAJA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "DANIEL HERNÁNDEZ",
+   "LATITUD": -12.331543,
+   "LONGITUD": -74.834937,
+   "PRESUPUESTO": 5159846.63,
+   "FECHA_INICIO": "28/09/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2218257_170",
+   "CUI": 2218257,
+   "PROYECTO": "CREACION CANAL DE IRRIGACION PUERTO SAN ANTONIO - TAYAMAYO, DISTRITO DE TINTAY PUNCU - TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "TINTAY PUNCU",
+   "LATITUD": -12.23085,
+   "LONGITUD": -74.48926,
+   "PRESUPUESTO": 3080373.9,
+   "FECHA_INICIO": "7/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2135270_171",
+   "CUI": 2135270,
+   "PROYECTO": "MEJORAMIENTO Y CONSTRUCCION DE SISTEMA DE RIEGO EN CUATRO COMUNIDADES DEL DISTRITO DE SANTO TOMAS DE PATA, PROVINCIA DE ANGARAES - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "ANGARAES",
+   "DISTRITO": "SANTO TOMAS DE PATA",
+   "LATITUD": -13.109524,
+   "LONGITUD": -74.431654,
+   "PRESUPUESTO": 1717733.15,
+   "FECHA_INICIO": "7/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2142581_172",
+   "CUI": 2142581,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO SHUCASH DE LAS LOCALIDADES DE MOLINO, SEGOVIA, MATAHUASI Y VILCA, DISTRITO DE VILCA - HUANCAVELICA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUANCAVELICA",
+   "DISTRITO": "VILCA",
+   "LATITUD": -12.47744,
+   "LONGITUD": -75.187555,
+   "PRESUPUESTO": 1581448,
+   "FECHA_INICIO": "4/03/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2229546_173",
+   "CUI": 2229546,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO AMPARANA -VILLOCO - HUCHIA - SUNAMA EN EL DISTRITO DE MOLLEPAMPA, PROVINCIA DE CASTROVIRREYNA- HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "MOLLEPAMPA",
+   "LATITUD": -13.267542,
+   "LONGITUD": -75.391166,
+   "PRESUPUESTO": 5274377.23,
+   "FECHA_INICIO": "10/08/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215044_174",
+   "CUI": 2215044,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DE TUCUMA, DISTRITO DE PAMPAS, PROVINCIA DE TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "PAMPAS",
+   "LATITUD": -12.314837,
+   "LONGITUD": -74.897976,
+   "PRESUPUESTO": 1622392.59,
+   "FECHA_INICIO": "11/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2225884_175",
+   "CUI": 2225884,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO SAN MIGUEL DE MAYOCC EN LA LOCALIDAD DE MAYOCC, DISTRITO DE SAN MIGUEL DE MAYOCC - CHURCAMPA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CHURCAMPA",
+   "DISTRITO": "SAN MIGUEL DE MAYOCC",
+   "LATITUD": -12.799345,
+   "LONGITUD": -74.444132,
+   "PRESUPUESTO": 5595518.93,
+   "FECHA_INICIO": "24/09/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2221352_176",
+   "CUI": 2221352,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO TUTAPAYOCC - VISTA ALEGRE - PANTEKILL, DISTRITO SURCUBAMBA - TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "SURCUBAMBA",
+   "LATITUD": -12.136293,
+   "LONGITUD": -74.61044,
+   "PRESUPUESTO": 9883304.49,
+   "FECHA_INICIO": "19/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2209631_177",
+   "CUI": 2209631,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO PRESURIZADO PARA LOS SECTORES DE CEDRO PAMPA, PATIPUCRO, ANIMAS Y PARAISO DEL CENTRO POBLADO DE LLACUA, DISTRITO DE COSME - CHURCAMPA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CHURCAMPA",
+   "DISTRITO": "COSME",
+   "LATITUD": -12.595557,
+   "LONGITUD": -74.657852,
+   "PRESUPUESTO": 2314316.08,
+   "FECHA_INICIO": "1/09/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2207455_178",
+   "CUI": 2207455,
+   "PROYECTO": "INSTALACION DE CANAL DE IRRIGACION INTEGRADO CON RESERVORIO NOCTURNO-PARA LOS TRAMOS DE TINKI ERA-MOCCO ERA Y EL TRAMO DE COLAN HUAYCCO-ICHUPAMPA, PARA LA COMUNIDAD DE COTAY, DISTRITO DE COSME - CHURCAMPA - HUANCAVELICA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CHURCAMPA",
+   "DISTRITO": "COSME",
+   "LATITUD": -12.607141,
+   "LONGITUD": -74.629464,
+   "PRESUPUESTO": 1738374.12,
+   "FECHA_INICIO": "12/01/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2218787_179",
+   "CUI": 2218787,
+   "PROYECTO": "CREACION DE MINI REPRESAMIENTO DE LA QUEBRADA MISACANCHA Y MEJORAMIENTO DEL SISTEMA DE RIEGO HUAOCCEOCC - TOMAPAMPA - PALCCACANCHA - LARAMARCA, DISTRITO DE LARAMARCA - HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "LARAMARCA",
+   "LATITUD": -13.902492,
+   "LONGITUD": -75.048252,
+   "PRESUPUESTO": 10357580.5,
+   "FECHA_INICIO": "22/01/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2220713_180",
+   "CUI": 2220713,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO ACCOMACHAY, DISTRITO DE ARMA, PROVINCIA DE CASTROVIRREYNA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "ARMA",
+   "LATITUD": -13.028225,
+   "LONGITUD": -75.513917,
+   "PRESUPUESTO": 15120885,
+   "FECHA_INICIO": "1/04/2022",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2213477_181",
+   "CUI": 2213477,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO Y CONSTRUCCION DEL RESERVORIO NOCTURNO LUCAS, DEL ANEXO SAN ANTONIO DE RURUPA, DISTRITO DE SAN FRANCISCO DE SANGAYAICO - HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SAN FRANCISCO DE SANGAYAICO",
+   "LATITUD": -13.794303,
+   "LONGITUD": -75.328366,
+   "PRESUPUESTO": 1907311.65,
+   "FECHA_INICIO": "21/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2216017_182",
+   "CUI": 2216017,
+   "PROYECTO": "MEJORAMIENTO Y CONSTRUCCION DEL CANAL DE RIEGO ALELUYA DEL ANEXO DE SAN JOSE DE PACALI DEL DISTRITO DE TAMBO DE LA PROVINCIA DE HUAYTARA-HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "TAMBO",
+   "LATITUD": -13.67625,
+   "LONGITUD": -75.278813,
+   "PRESUPUESTO": 2019620.55,
+   "FECHA_INICIO": "27/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215072_183",
+   "CUI": 2215072,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE PAMPAHUASI, DISTRITO DE SANTO DOMINGO DE CAPILLAS - HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SANTO DOMINGO DE CAPILLAS",
+   "LATITUD": -13.730302,
+   "LONGITUD": -75.232054,
+   "PRESUPUESTO": 2229878.52,
+   "FECHA_INICIO": "25/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215073_184",
+   "CUI": 2215073,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE VISTA ALEGRE, DISTRITO DE SANTO DOMINGO DE CAPILLAS - HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SANTO DOMINGO DE CAPILLAS",
+   "LATITUD": -13.72623,
+   "LONGITUD": -75.275431,
+   "PRESUPUESTO": 2972262.95,
+   "FECHA_INICIO": "25/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2229551_185",
+   "CUI": 2229551,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO PUMAPAHUASIN-SOCAORAN-UCHUBAMBA-CCOLLPA, DISTRITO DE CALLANMARCA, PROVINCIA DE ANGARAES, DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "ANGARAES",
+   "DISTRITO": "CALLANMARCA",
+   "LATITUD": -12.88512,
+   "LONGITUD": -74.633162,
+   "PRESUPUESTO": 12366989.62,
+   "FECHA_INICIO": "27/07/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2185160_186",
+   "CUI": 2185160,
+   "PROYECTO": "INSTALACION SISTEMA DE RIEGO TINCCOC - PACHAS - CCAHUIN DISTRIT DE QUISHUAR, DISTRITO DE HUACHOCOLPA - TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "QUISHUAR",
+   "LATITUD": -12.244119,
+   "LONGITUD": -74.777437,
+   "PRESUPUESTO": 4016635.46,
+   "FECHA_INICIO": "30/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2188405_187",
+   "CUI": 2188405,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO USA CORRAL, DISTRITO DE ACOBAMBILLA - HUANCAVELICA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUANCAVELICA",
+   "DISTRITO": "ACOBAMBILLA",
+   "LATITUD": -12.65611,
+   "LONGITUD": -75.33507,
+   "PRESUPUESTO": 3742700.85,
+   "FECHA_INICIO": "11/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192749_188",
+   "CUI": 2192749,
+   "PROYECTO": "CREACION DEL SISTEMA DE RIEGO TENERIA - UTCUPATA, DISTRITO DE SAN MARCOS DE ROCCHAC - TAYACAJA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "TAYACAJA",
+   "DISTRITO": "SAN MARCOS DE ROCCHAC",
+   "LATITUD": -12.094368,
+   "LONGITUD": -74.859721,
+   "PRESUPUESTO": 2392360.14,
+   "FECHA_INICIO": "20/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2215114_189",
+   "CUI": 2215114,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO TAYAPAMPA - PAMPA JUNIN - HUAYLLAY, DISTRITO DE CHUPAMARCA - CASTROVIRREYNA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "CHUPAMARCA",
+   "LATITUD": -13.003962,
+   "LONGITUD": -75.553558,
+   "PRESUPUESTO": 449266.82,
+   "FECHA_INICIO": "18/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2246164_190",
+   "CUI": 2246164,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES SANTO DOMINGO A POMACOCHA, DISTRITO DE CHUPAMARCA - CASTROVIRREYNA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "CHUPAMARCA",
+   "LATITUD": -13.01581,
+   "LONGITUD": -75.560146,
+   "PRESUPUESTO": 874082.6,
+   "FECHA_INICIO": "16/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2189469_191",
+   "CUI": 2189469,
+   "PROYECTO": "MEJORAMIENTO SERVICIO DE AGUA DEL SISTEMA DE RIEGO UNTULLE - SANTA ROSA, DISTRITO DE QUITO ARMA, PROVINCIA DE HUAYTARA, DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "QUITO-ARMA",
+   "LATITUD": -13.600758,
+   "LONGITUD": -75.436932,
+   "PRESUPUESTO": 1039225.4,
+   "FECHA_INICIO": "8/09/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2197076_192",
+   "CUI": 2197076,
+   "PROYECTO": "MEJORAMIENTO DE SERVICIO DE AGUA DEL SISTEMA DE RIEGO YANAYACU, LOCALIDAD DE VILLA ARMA, DISTRITO DE ARMA, PROVINCIA DE CASTROVIRREYNA, DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "ARMA",
+   "LATITUD": -13.125244,
+   "LONGITUD": -75.541148,
+   "PRESUPUESTO": 556415.02,
+   "FECHA_INICIO": "12/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2281188_193",
+   "CUI": 2281188,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO CHULLUNCO - GERRANA, DISTRITO DE ARMA, PROVINCIA DE CASTROVIRREYNA, DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "CASTROVIRREYNA",
+   "DISTRITO": "ARMA",
+   "LATITUD": -13.138787,
+   "LONGITUD": -75.533778,
+   "PRESUPUESTO": 955103,
+   "FECHA_INICIO": "10/04/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2251700_194",
+   "CUI": 2251700,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO SAN ANTONIO DE CUSICANCHA, DISTRITO DE SAN ANTONIO DE CUSICANCHA, PROVINCIA HUAYTARA, DEPARTAMENTO HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SAN ANTONIO DE CUSICANCHA",
+   "LATITUD": -13.449116,
+   "LONGITUD": -75.246574,
+   "PRESUPUESTO": 1546337,
+   "FECHA_INICIO": "19/04/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224542_195",
+   "CUI": 2224542,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA EN LOS SISTEMAS DE RIEGO DE LA LOCALIDAD DE MOLLECANCHA, DISTRITO DE SAN ISIDRO, PROVINCIA DE HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SAN ISIDRO",
+   "LATITUD": -13.990945,
+   "LONGITUD": -75.222223,
+   "PRESUPUESTO": 5544795.41,
+   "FECHA_INICIO": "1/04/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2157883_196",
+   "CUI": 2157883,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO SANTA CRUZ DE MARAYNIYOCC-APATA, DISTRITO DE SAN ANTONIO DE CUSICANCHA - HUAYTARA - HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "HUAYTARA",
+   "DISTRITO": "SAN ANTONIO DE CUSICANCHA",
+   "LATITUD": -13.496434,
+   "LONGITUD": -75.265232,
+   "PRESUPUESTO": 2438883.7,
+   "FECHA_INICIO": "14/10/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2518862_197",
+   "CUI": 2518862,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO EN EL SECTOR DE ATOCCPUCRO DEL ANEXO DE ECCANA DEL DISTRITO DE SECCLLA - PROVINCIA DE ANGARAES - DEPARTAMENTO DE HUANCAVELICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANCAVELICA",
+   "PROVINCIA": "ANGARAES",
+   "DISTRITO": "SECCLLA",
+   "LATITUD": -13.04047,
+   "LONGITUD": -74.488716,
+   "PRESUPUESTO": 2913427.55,
+   "FECHA_INICIO": "1/04/2025",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2242697_198",
+   "CUI": 2242697,
+   "PROYECTO": "MEJORAMIENTO DE LOS CANALES PRINCIPALES DEL SISTEMA DE RIEGO EN EL INGENIO, DISTRITO DE EL INGENIO - NAZCA - ICA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ICA",
+   "PROVINCIA": "NASCA",
+   "DISTRITO": "EL INGENIO",
+   "LATITUD": -14.645695,
+   "LONGITUD": -75.06743,
+   "PRESUPUESTO": 7382762.01,
+   "FECHA_INICIO": "19/02/2018",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2238805_199",
+   "CUI": 2238805,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL ACRANMAYO - LUCUMA LADERA, LOCALIDAD DE VICAS, DISTRITO DE HUACHUPAMPA - HUAROCHIRI - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAROCHIRI",
+   "DISTRITO": "HUACHUPAMPA",
+   "LATITUD": -11.722534,
+   "LONGITUD": -76.585335,
+   "PRESUPUESTO": 328597.66,
+   "FECHA_INICIO": "13/06/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2240148_200",
+   "CUI": 2240148,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO DE QUIRCACOCHA-TUCUN EN HUACHUPAMPA, DISTRITO DE HUACHUPAMPA - HUAROCHIRI - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAROCHIRI",
+   "DISTRITO": "HUACHUPAMPA",
+   "LATITUD": -11.681968,
+   "LONGITUD": -76.597028,
+   "PRESUPUESTO": 313495.3,
+   "FECHA_INICIO": "30/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2243070_201",
+   "CUI": 2243070,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO DEL SECTOR COCHATAMA Y TOMABAJA DEL CENTRO POBLADO DE CARAC, DISTRITO DE VEINTISIETE DE NOVIEMBRE - HUARAL - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUARAL",
+   "DISTRITO": "VEINTISIETE DE NOVIEMBRE",
+   "LATITUD": -11.162519,
+   "LONGITUD": -76.789055,
+   "PRESUPUESTO": 3293435.15,
+   "FECHA_INICIO": "11/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2244345_202",
+   "CUI": 2244345,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO DEL SECTOR HUANCATAMA-COMUNIDAD CAMPESINA DE MUZGA, DISTRITO DE PACCHO - HUAURA - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAURA",
+   "DISTRITO": "PACCHO",
+   "LATITUD": -10.974344,
+   "LONGITUD": -76.993825,
+   "PRESUPUESTO": 2073747.54,
+   "FECHA_INICIO": "2/12/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2244168_203",
+   "CUI": 2244168,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO RESERVORIO ANCUSH EN LA LOCALIDAD DE CARAMPOMA, DISTRITO DE CARAMPOMA - HUAROCHIRI - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "HUAROCHIRI",
+   "DISTRITO": "CARAMPOMA",
+   "LATITUD": -11.642252,
+   "LONGITUD": -76.51881,
+   "PRESUPUESTO": 555903.09,
+   "FECHA_INICIO": "10/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2240239_204",
+   "CUI": 2240239,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO DEL SISTEMA SHACALLA EN LA COMUNIDAD CAMPESINA DE COLLANA, DISTRITO DE ARAHUAY - CANTA - LIMA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "LIMA",
+   "PROVINCIA": "CANTA",
+   "DISTRITO": "ARAHUAY",
+   "LATITUD": -11.662283,
+   "LONGITUD": -76.698915,
+   "PRESUPUESTO": 687225.02,
+   "FECHA_INICIO": "6/12/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2313451_205",
+   "CUI": 2313451,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO DE LAS LOCALIDADES DE VISCAS, MANGAS, NANIS Y CHAMAS, DEL DISTRITO DE MANGAS, PROVINCIA DE BOLOGNESI - REGION ANCASH.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "MANGAS",
+   "LATITUD": -10.370315,
+   "LONGITUD": -77.120617,
+   "PRESUPUESTO": 8682238,
+   "FECHA_INICIO": "3/06/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2226772_206",
+   "CUI": 2226772,
+   "PROYECTO": "\"REHABILITACION Y MEJORAMIENTO DEL CANAL DE IRRIGACION CHUYAS-HUAYCHO (TRAMO VILCARAJRA-HUAYCHO), DISTRITO DE HUAYLLAN - POMABAMBA - ANCASH\"",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "POMABAMBA",
+   "DISTRITO": "HUAYLLAN",
+   "LATITUD": -8.89968,
+   "LONGITUD": -77.405945,
+   "PRESUPUESTO": 4604928.49,
+   "FECHA_INICIO": "15/08/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2045783_207",
+   "CUI": 2045783,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO CUSHUROCOCHA - HUARCO CURAN - CAJACAY",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CAJACAY",
+   "LATITUD": -10.241844,
+   "LONGITUD": -77.303414,
+   "PRESUPUESTO": 17615215.75,
+   "FECHA_INICIO": "27/08/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2219020_208",
+   "CUI": 2219020,
+   "PROYECTO": "CREACION DE RESERVORIO Y CANAL CHICURRURI - PERCASHCA, DISTRITO DE YUNGAR - CARHUAZ - ANCASH",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARHUAZ",
+   "DISTRITO": "YUNGAR",
+   "LATITUD": -9.40187,
+   "LONGITUD": -77.614106,
+   "PRESUPUESTO": 4500139.25,
+   "FECHA_INICIO": "17/07/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2173525_209",
+   "CUI": 2173525,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO CHINGUIL - ACHCAY - LLUYCHOCOLPAN - UCHUPAMPA, EN EL DISTRITO DE LLUMPA, PROVINCIA DE MARISCAL LUZURIAGA - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "MARISCAL LUZURIAGA",
+   "DISTRITO": "LLUMPA",
+   "LATITUD": -8.964729,
+   "LONGITUD": -77.383163,
+   "PRESUPUESTO": 11235038.49,
+   "FECHA_INICIO": "21/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175772_210",
+   "CUI": 2175772,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE SAN MIGUEL, DISTRITO DE CARAZ, PROVINCIA DE HUAYLAS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUAYLAS",
+   "DISTRITO": "CARAZ",
+   "LATITUD": -9.060245,
+   "LONGITUD": -77.794207,
+   "PRESUPUESTO": 3020680.69,
+   "FECHA_INICIO": "4/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2221033_211",
+   "CUI": 2221033,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN LOS SECTORES DE TUPISH, AYPUR, COLLCA Y ALGABAMBA - DISTRITO DE HUACCHIS - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "HUACCHIS",
+   "LATITUD": -9.161886,
+   "LONGITUD": -76.784083,
+   "PRESUPUESTO": 2722614.55,
+   "FECHA_INICIO": "26/07/2022",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175770_212",
+   "CUI": 2175770,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO QUIA, DISTRITO DE HUAYLLAPAMPA - RECUAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "RECUAY",
+   "DISTRITO": "HUAYLLAPAMPA",
+   "LATITUD": -10.072905,
+   "LONGITUD": -77.538654,
+   "PRESUPUESTO": 1437904.74,
+   "FECHA_INICIO": "19/11/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224164_213",
+   "CUI": 2224164,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL MOLINO - CORICOTO EN LA LOCALIDAD SAN JOSE DE APAC, DISTRITO DE ANTONIO RAYMONDI - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "ANTONIO RAYMONDI",
+   "LATITUD": -10.15592,
+   "LONGITUD": -77.48463,
+   "PRESUPUESTO": 678214,
+   "FECHA_INICIO": "3/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224110_214",
+   "CUI": 2224110,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO CHIHUIP BAJO SECTOR YUMPE, DISTRITO DE HUAYLLACAYAN - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "HUAYLLACAYAN",
+   "LATITUD": -10.255014,
+   "LONGITUD": -77.485088,
+   "PRESUPUESTO": 2498825.87,
+   "FECHA_INICIO": "28/06/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182027_215",
+   "CUI": 2182027,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO CHANCHALLIN CAJACAY, DISTRITO DE CAJACAY - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CAJACAY",
+   "LATITUD": -10.176493,
+   "LONGITUD": -77.342918,
+   "PRESUPUESTO": 2316589.22,
+   "FECHA_INICIO": "5/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175768_216",
+   "CUI": 2175768,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO MOLINO CAJACAY, DISTRITO DE CAJACAY - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CAJACAY",
+   "LATITUD": -10.17837,
+   "LONGITUD": -77.316587,
+   "PRESUPUESTO": 1915302.87,
+   "FECHA_INICIO": "15/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2306165_217",
+   "CUI": 2306165,
+   "PROYECTO": "INSTALACION DEL RESERVORIO HUANCAR, DISTRITO CHIQUIAN, PROVINCIA DE BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CHIQUIAN",
+   "LATITUD": -10.152377,
+   "LONGITUD": -77.17441,
+   "PRESUPUESTO": 1331500,
+   "FECHA_INICIO": "9/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182743_218",
+   "CUI": 2182743,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL CANAL DE IRRIGACION SEQUION, DISTRITO DE TICAPAMPA - RECUAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "RECUAY",
+   "DISTRITO": "TICAPAMPA",
+   "LATITUD": -9.758568,
+   "LONGITUD": -77.442893,
+   "PRESUPUESTO": 1496761.58,
+   "FECHA_INICIO": "24/04/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2160910_219",
+   "CUI": 2160910,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO CANAL LIPIS-PROLONGACION EN EL CASERIO DE PARIACOLCA, DISTRITO DE QUILLO - YUNGAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "YUNGAY",
+   "DISTRITO": "QUILLO",
+   "LATITUD": -9.322106,
+   "LONGITUD": -77.987649,
+   "PRESUPUESTO": 4232167,
+   "FECHA_INICIO": "14/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2053497_220",
+   "CUI": 2053497,
+   "PROYECTO": "MEJORAMIENTO Y CONSTRUCCION DEL SISTEMA DE RIEGO DE SHACSHA, DISTRITO DE OLLEROS - HUARAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "OLLEROS",
+   "LATITUD": -9.645719,
+   "LONGITUD": -77.470801,
+   "PRESUPUESTO": 7381457.75,
+   "FECHA_INICIO": "31/01/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2144486_221",
+   "CUI": 2144486,
+   "PROYECTO": "CONSTRUCCION DEL CANAL DE PIRAUYA , DISTRITO DE COCHAPETI - HUARMEY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARMEY",
+   "DISTRITO": "COCHAPETI",
+   "LATITUD": -9.979676,
+   "LONGITUD": -77.765175,
+   "PRESUPUESTO": 2273880.6,
+   "FECHA_INICIO": "17/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2120284_222",
+   "CUI": 2120284,
+   "PROYECTO": "CONSTRUCCION DE MICROREPRESA TOMA Y MEJORAMIENTO DEL SISTEMA DE RIEGO TOMA-MANAHUIYE BAJO, DISTRITO DE MASIN - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "MASIN",
+   "LATITUD": -9.340658,
+   "LONGITUD": -77.079761,
+   "PRESUPUESTO": 3360635.34,
+   "FECHA_INICIO": "10/07/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2213390_223",
+   "CUI": 2213390,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO CHACLAHUAIN - PAURAN, DISTRITO DE SHUPLUY, PROVINCIA DE YUNGAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "YUNGAY",
+   "DISTRITO": "SHUPLUY",
+   "LATITUD": -9.241727,
+   "LONGITUD": -77.720852,
+   "PRESUPUESTO": 5326279.57,
+   "FECHA_INICIO": "2/05/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2176209_224",
+   "CUI": 2176209,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO HUACRASHQUITA - ACRARRANCO, DISTRITO DE RANRAHIRCA, PROVINCIA DE YUNGAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "YUNGAY",
+   "DISTRITO": "RANRAHIRCA",
+   "LATITUD": -9.146811,
+   "LONGITUD": -77.676918,
+   "PRESUPUESTO": 8650657.78,
+   "FECHA_INICIO": "12/12/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2208782_225",
+   "CUI": 2208782,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO DE LA LAGUNA TAMPUSH EN LA LOCALIDAD DE HUACCHIS, DISTRITO DE HUACCHIS - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "HUACCHIS",
+   "LATITUD": -9.201486,
+   "LONGITUD": -76.818092,
+   "PRESUPUESTO": 7594517.11,
+   "FECHA_INICIO": "3/06/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2174825_226",
+   "CUI": 2174825,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO EN EL CENTRO POBLADO DE TAPACOCHA, DISTRITO DE TAPACOCHA - RECUAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "RECUAY",
+   "DISTRITO": "TAPACOCHA",
+   "LATITUD": -9.999324,
+   "LONGITUD": -77.575238,
+   "PRESUPUESTO": 1733009.76,
+   "FECHA_INICIO": "26/06/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175748_227",
+   "CUI": 2175748,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE IRRIGACION CASHAPAMPA-SHUYO-HUARIPAMPA,DISTRITO DE SANTA CRUZ-HUAYLAS-ANCASH.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUAYLAS",
+   "DISTRITO": "SANTA CRUZ",
+   "LATITUD": -8.948317,
+   "LONGITUD": -77.816129,
+   "PRESUPUESTO": 4331950.29,
+   "FECHA_INICIO": "24/10/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2209577_228",
+   "CUI": 2209577,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO PARA LAS LOCALIDADES DE RAWA,ACOPARA Y HUAGANGA,DISTRITO DE HUANTAR-HUARI-ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "HUANTAR",
+   "LATITUD": -9.491934,
+   "LONGITUD": -77.159265,
+   "PRESUPUESTO": 2868511.02,
+   "FECHA_INICIO": "22/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182020_229",
+   "CUI": 2182020,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO EL ALTO DEL DISTRITO DE HUANDOVAL, PROVINCIA DE PALLASCA - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "PALLASCA",
+   "DISTRITO": "HUANDOVAL",
+   "LATITUD": -8.369736,
+   "LONGITUD": -77.921512,
+   "PRESUPUESTO": 9994946.47,
+   "FECHA_INICIO": "5/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2084981_230",
+   "CUI": 2084981,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SISTEMA DE RIEGO SHALLAP - HUAPISH - TOCLLA EN EL DISTRITO DE HUARAZ, PROVINCIA DE HUARAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "HUARAZ",
+   "LATITUD": -9.516638,
+   "LONGITUD": -77.407789,
+   "PRESUPUESTO": 18457236.19,
+   "FECHA_INICIO": "14/05/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2464540_231",
+   "CUI": 2464540,
+   "PROYECTO": "MEJORAMIENTO DE SERVICIOS DE DESARROLLO DE CAPACIDADES PARA LA COMPETITIVIDAD EN LA CRIANZA DE CUYES EN LAS LOCALIDADES DE MATAQUITA, MARENIYOC, JANGAS, HUANTALLON, HUANJA Y JAHUA DEL DISTRITO DE JANGAS - PROVINCIA DE HUARAZ - DEPARTAMENTO DE ANCASH",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "JANGAS",
+   "LATITUD": -9.423369,
+   "LONGITUD": -77.589683,
+   "PRESUPUESTO": 503122,
+   "FECHA_INICIO": "1/07/2021",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2419330_232",
+   "CUI": 2419330,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE DESARROLLO DE CAPACIDADES PARA LA COMPETITIVIDAD EN LA CRIANZA DE CUYES EN LOS CENTROS POBLADOS DE OLLEROS, HUARIPAMPA LLOCLLA, YUPANAPAMPA Y UTUTUPAMPA DEL DISTRITO DE OLLEROS - PROVINCIA DE HUARAZ - DEPARTAMENTO DE ANCASH",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "OLLEROS",
+   "LATITUD": -9.6667,
+   "LONGITUD": -77.465515,
+   "PRESUPUESTO": 262593.27,
+   "FECHA_INICIO": "13/09/2021",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2432706_233",
+   "CUI": 2432706,
+   "PROYECTO": "CREACION DEL SERVICIO DE AGUA EN EL SISTEMA DE RIEGO ANTABAMBA, DISTRITO DE ANTABAMBA - PROVINCIA DE ANTABAMBA - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "ANTABAMBA",
+   "DISTRITO": "ANTABAMBA",
+   "LATITUD": -14.556609,
+   "LONGITUD": -72.737584,
+   "PRESUPUESTO": 3505968,
+   "FECHA_INICIO": "2/08/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2249298_234",
+   "CUI": 2249298,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO QUICHQUI - SANTA FE DE LA LOCALIDAD DE CAYARA DEL DISTRITO DE CHINCHEROS, PROVINCIA DE CHINCHEROS - APURIMAC",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "CHINCHEROS",
+   "DISTRITO": "CHINCHEROS",
+   "LATITUD": -13.562616,
+   "LONGITUD": -73.723708,
+   "PRESUPUESTO": 4093726,
+   "FECHA_INICIO": "27/08/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2447024_235",
+   "CUI": 2447024,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SISTEMA DE RIEGO EN LOS SECTORES DE HUAYLLA HUAYLLA, TOCCARHUAYNIYOC , PARCCA PUQUIO Y CECCORUMI DE LAS LOCALIDADES DE PALCCA DEL DISTRITO DE SANTA ROSA - PROVINCIA DE GRAU - DEPARTAMENTO DE APURIMAC",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "GRAU",
+   "DISTRITO": "SANTA ROSA",
+   "LATITUD": -14.146619,
+   "LONGITUD": -72.675639,
+   "PRESUPUESTO": 3651249.15,
+   "FECHA_INICIO": "17/03/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2485994_236",
+   "CUI": 2485994,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIOS DEL SISTEMA DE AGUA PARA RIEGO TECNIFICADO A NIVEL PARCELARIO EN LOS SECTORES DE RUNCUHUASI, QOÑOUNO-HUANCAHUANCA Y CHACAPAMPA-TAHUARAY , EN LA LOCALIDAD DE CHUQUIBAMBILLA DEL DISTRITO DE CHUQUIBAMBILLA - PROVINCIA DE GRAU - D",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "APURIMAC",
+   "PROVINCIA": "GRAU",
+   "DISTRITO": "CHUQUIBAMBILLA",
+   "LATITUD": -14.112459,
+   "LONGITUD": -72.71568,
+   "PRESUPUESTO": 8019584.7,
+   "FECHA_INICIO": "3/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175920_237",
+   "CUI": 2175920,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO ESTANQUE CHICO, EN LA LOCALIDAD DE PAMPACOLCA DISTRITO DE PAMPACOLCA, PROVINCIA DE CASTILLA-AREQUIPA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AREQUIPA",
+   "PROVINCIA": "CASTILLA",
+   "DISTRITO": "PAMPACOLCA",
+   "LATITUD": -15.700456,
+   "LONGITUD": -72.585376,
+   "PRESUPUESTO": 2500117.82,
+   "FECHA_INICIO": "3/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175780_238",
+   "CUI": 2175780,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL PRINCIPAL TINGO GRANDE EN EL SECTOR DE TINGO GRANDE, DISTRITO DE JACOBO HUNTER - AREQUIPA - AREQUIPA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AREQUIPA",
+   "PROVINCIA": "AREQUIPA",
+   "DISTRITO": "JACOBO HUNTER",
+   "LATITUD": -16.434044,
+   "LONGITUD": -71.565501,
+   "PRESUPUESTO": 1188217,
+   "FECHA_INICIO": "16/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182242_239",
+   "CUI": 2182242,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN EL SECTOR CCAPA DEL DISTRITO CHIVAY, PROVINCIA DE CAYLLOMA - AREQUIPA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AREQUIPA",
+   "PROVINCIA": "CAYLLOMA",
+   "DISTRITO": "CHIVAY",
+   "LATITUD": -15.617781,
+   "LONGITUD": -71.586441,
+   "PRESUPUESTO": 766386,
+   "FECHA_INICIO": "19/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2087985_240",
+   "CUI": 2087985,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE CONDUCCION SANTA ANA, DISTRITO DE MACA, PROVINCIA DE CAYLLOMA - AREQUIPA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AREQUIPA",
+   "PROVINCIA": "CAYLLOMA",
+   "DISTRITO": "MACA",
+   "LATITUD": -15.654397,
+   "LONGITUD": -71.790058,
+   "PRESUPUESTO": 850000,
+   "FECHA_INICIO": "2/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2246195_241",
+   "CUI": 2246195,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA EL SISTEMA DE RIEGO EN LAS COMUNIDADES DE PARCCAY, HUYMAY COFRADIA Y MUSUCCLLACCTA, DISTRITO DE IGUAIN - HUANTA - AYACUCHO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AYACUCHO",
+   "PROVINCIA": "HUANTA",
+   "DISTRITO": "IGUAIN",
+   "LATITUD": -12.983029,
+   "LONGITUD": -74.218141,
+   "PRESUPUESTO": 1794125.16,
+   "FECHA_INICIO": "1/10/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2216500_242",
+   "CUI": 2216500,
+   "PROYECTO": "REHABILITACION DE CANAL DE IRRIGACION CCACCAMARCA-CHUMBES, DISTRITO DE OCROS - HUAMANGA - AYACUCHO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AYACUCHO",
+   "PROVINCIA": "HUAMANGA",
+   "DISTRITO": "OCROS",
+   "LATITUD": -13.431582,
+   "LONGITUD": -73.899517,
+   "PRESUPUESTO": 3129153.49,
+   "FECHA_INICIO": "19/08/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175125_243",
+   "CUI": 2175125,
+   "PROYECTO": "MEJORAMIENTO DE LA INFRAESTRUCTURA DE RIEGO EN EL CENTRO POBLADO DE ANASCAPA, DISTRITO DE UBINAS - GENERAL SANCHEZ CERRO - MOQUEGUA",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "MOQUEGUA",
+   "PROVINCIA": "GENERAL SANCHEZ CERRO",
+   "DISTRITO": "UBINAS",
+   "LATITUD": -16.42819,
+   "LONGITUD": -70.856964,
+   "PRESUPUESTO": 8638451.71,
+   "FECHA_INICIO": "14/02/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2175126_244",
+   "CUI": 2175126,
+   "PROYECTO": "MEJORAMIENTO DE LA INFRAESTRUCTURA DE RIEGO EN LA COMUNIDAD DE ESCACHA DE UBINAS - SANCHEZ CERRO- MOQUEGUA",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "MOQUEGUA",
+   "PROVINCIA": "GENERAL SANCHEZ CERRO",
+   "DISTRITO": "UBINAS",
+   "LATITUD": -16.397416,
+   "LONGITUD": -70.828072,
+   "PRESUPUESTO": 5302497.58,
+   "FECHA_INICIO": "14/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224171_245",
+   "CUI": 2224171,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL WICHAC PUNCO ALALANAN Y RAMAL A CHUMPA DEL DISTRITO DE SANTA CRUZ, PROVINCIA DE HUAYLAS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUAYLAS",
+   "DISTRITO": "SANTA CRUZ",
+   "LATITUD": -8.957067,
+   "LONGITUD": -77.777046,
+   "PRESUPUESTO": 4497564.23,
+   "FECHA_INICIO": "30/01/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2221245_246",
+   "CUI": 2221245,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO CHIVORAGRA EN LAS LOCALIDADES DE ATASHIN - CASCA, DISTRITO DE CASCA - MARISCAL LUZURIAGA - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "MARISCAL LUZURIAGA",
+   "DISTRITO": "CASCA",
+   "LATITUD": -8.835802,
+   "LONGITUD": -77.37926,
+   "PRESUPUESTO": 4223575.77,
+   "FECHA_INICIO": "13/05/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2208592_247",
+   "CUI": 2208592,
+   "PROYECTO": "INSTALACION DEL CANAL DE IRRIGACION RIOBAMBA CASABLANCA - JOCOSBAMBA, DISTRITO DE QUICHES - SIHUAS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "SIHUAS",
+   "DISTRITO": "QUICHES",
+   "LATITUD": -8.416188,
+   "LONGITUD": -77.547343,
+   "PRESUPUESTO": 10724006.48,
+   "FECHA_INICIO": "24/09/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2130671_248",
+   "CUI": 2130671,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO DE GORGORILLO Y TAURIPON, DISTRITO DE LA PRIMAVERA, PROVINCIA DE BOLOGNESI - REGION ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "LA PRIMAVERA",
+   "LATITUD": -10.326327,
+   "LONGITUD": -77.122911,
+   "PRESUPUESTO": 8734300.57,
+   "FECHA_INICIO": "1/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182233_249",
+   "CUI": 2182233,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO CHULLIN - NUEVO PROGRESO, DISTRITO DE SANTA CRUZ - HUAYLAS - ANCASH.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUAYLAS",
+   "DISTRITO": "SANTA CRUZ",
+   "LATITUD": -8.909097,
+   "LONGITUD": -77.794949,
+   "PRESUPUESTO": 5762615.04,
+   "FECHA_INICIO": "10/01/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182576_250",
+   "CUI": 2182576,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO WIRACOCHA, DISTRITO DE PAMPAS - HUARAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "PAMPAS",
+   "LATITUD": -9.631553,
+   "LONGITUD": -77.825965,
+   "PRESUPUESTO": 2581555.47,
+   "FECHA_INICIO": "20/08/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2187361_251",
+   "CUI": 2187361,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO , TRAMO PASACANCHA - CASHAPAMPA - BELLAVISTA, DISTRITO DE CASHAPAMPA - SIHUAS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "SIHUAS",
+   "DISTRITO": "CASHAPAMPA",
+   "LATITUD": -8.563257,
+   "LONGITUD": -77.659242,
+   "PRESUPUESTO": 8155531.61,
+   "FECHA_INICIO": "12/12/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182593_252",
+   "CUI": 2182593,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO PUTACA - ÑUÑUNYACOCHA, DISTRITO DE TAPACOCHA - RECUAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "RECUAY",
+   "DISTRITO": "TAPACOCHA",
+   "LATITUD": -10.005787,
+   "LONGITUD": -77.56553,
+   "PRESUPUESTO": 1258120.14,
+   "FECHA_INICIO": "10/05/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2157636_253",
+   "CUI": 2157636,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA PARA RIEGO EN EL SISTEMA DE IRRIGACION LUCMA - LLUMPA, PROVINCIA DE MARISCAL LUZURIAGA, DEPARTAMENTO DE ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "MARISCAL LUZURIAGA",
+   "DISTRITO": "LLUMPA",
+   "LATITUD": -8.960842,
+   "LONGITUD": -77.367524,
+   "PRESUPUESTO": 21685123.94,
+   "FECHA_INICIO": "21/10/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2149568_254",
+   "CUI": 2149568,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO MARIBAMBA, EN EL DISTRITO DE YAUYA, PROVINCIA DE CARLOS FERMIN FITZCARRALD - REGION ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARLOS FERMIN FITZCARRALD",
+   "DISTRITO": "YAUYA",
+   "LATITUD": -8.989042,
+   "LONGITUD": -77.291141,
+   "PRESUPUESTO": 4645771,
+   "FECHA_INICIO": "20/11/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2166259_255",
+   "CUI": 2166259,
+   "PROYECTO": "AMPLIACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO RANCAYAN, DEL DISTRITO DE OCROS, PROVINCIA DE OCROS- REGION ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "OCROS",
+   "DISTRITO": "OCROS",
+   "LATITUD": -10.402398,
+   "LONGITUD": -77.395662,
+   "PRESUPUESTO": 8673846.34,
+   "FECHA_INICIO": "26/03/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192546_256",
+   "CUI": 2192546,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SISTEMA DE RIEGO MENOR DEL DISTRITO DE JANGAS, DISTRITO DE JANGAS - HUARAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "JANGAS",
+   "LATITUD": -9.403442,
+   "LONGITUD": -77.57561,
+   "PRESUPUESTO": 11169668,
+   "FECHA_INICIO": "30/04/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192896_257",
+   "CUI": 2192896,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO HUISHLLAG - VISTOSO, DE LOS SECTORES VISTOSO - HUISHLLAG Y CASHAPATAC EN EL CENTRO POBLADO DE SANTA CRUZ DE PICHIU, DISTRITO DE SAN PEDRO DE CHANA - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "SAN PEDRO DE CHANA",
+   "LATITUD": -9.403364,
+   "LONGITUD": -77.0102,
+   "PRESUPUESTO": 5034190.34,
+   "FECHA_INICIO": "6/05/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192895_258",
+   "CUI": 2192895,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO VERDECOCHA - HUANCAYOC, DE LOS SECTORES HUANCAYOC - PUCA PUCA - CENTRO PICHIU Y SHILLQUI EN EL CENTRO POBLADO DE SANTA CRUZ DE PICHIU, DISTRITO DE SAN PEDRO DE CHANA - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "SAN PEDRO DE CHANA",
+   "LATITUD": -9.488683,
+   "LONGITUD": -77.016365,
+   "PRESUPUESTO": 4443210.14,
+   "FECHA_INICIO": "13/04/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2250241_259",
+   "CUI": 2250241,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL CANAL DE IRRIGACION TRAMO LLANLLA - PACARISCA - ALPABAMBA DEL DISTRITO DE YANAMA, PROVINCIA DE YUNGAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "YUNGAY",
+   "DISTRITO": "YANAMA",
+   "LATITUD": -9.018605,
+   "LONGITUD": -77.422473,
+   "PRESUPUESTO": 7457582,
+   "FECHA_INICIO": "13/12/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224166_260",
+   "CUI": 2224166,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL PRINCIPAL CHAMANA EN LA LOCALIDAD CHAMANA, DISTRITO DE ANTONIO RAYMONDI - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "ANTONIO RAYMONDI",
+   "LATITUD": -10.204873,
+   "LONGITUD": -77.556638,
+   "PRESUPUESTO": 1028077.73,
+   "FECHA_INICIO": "2/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192892_261",
+   "CUI": 2192892,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO SANTU MACHAY EN LA LOCALIDAD DE CHACCHO, DISTRITO DE CHACCHO - ANTONIO RAYMONDI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "ANTONIO RAYMONDI",
+   "DISTRITO": "CHACCHO",
+   "LATITUD": -9.055623,
+   "LONGITUD": -77.073935,
+   "PRESUPUESTO": 8554093.46,
+   "FECHA_INICIO": "22/08/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224136_262",
+   "CUI": 2224136,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO PICHICAYAN - YANAMARCA LOCALIDAD DE YANAMARCA, DISTRITO DE CARHUAZ, PROVINCIA DE CARHUAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARHUAZ",
+   "DISTRITO": "ACOPAMPA",
+   "LATITUD": -9.29,
+   "LONGITUD": -77.64,
+   "PRESUPUESTO": 580000,
+   "FECHA_INICIO": "16/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2237578_263",
+   "CUI": 2237578,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RINRIN PAMPA, DISTRITO DE PAMPAS CHICO - RECUAY - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "RECUAY",
+   "DISTRITO": "PAMPAS CHICO",
+   "LATITUD": -10.153276,
+   "LONGITUD": -77.354712,
+   "PRESUPUESTO": 2419190.25,
+   "FECHA_INICIO": "1/06/2017",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2243713_264",
+   "CUI": 2243713,
+   "PROYECTO": "MEJORAMIENTO DEL SISTEMA DE RIEGO CHEQUIO - COCHUAS EN EL CASERIO DE QUISHUAR, DISTRITO DE PIRA - HUARAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARAZ",
+   "DISTRITO": "PIRA",
+   "LATITUD": -9.571398,
+   "LONGITUD": -77.6933,
+   "PRESUPUESTO": 1056143,
+   "FECHA_INICIO": "6/06/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2192547_265",
+   "CUI": 2192547,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN EL SECTOR KALIRURI - PARIAN, DISTRITO DE CONGAS - OCROS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "OCROS",
+   "DISTRITO": "CONGAS",
+   "LATITUD": -10.348732,
+   "LONGITUD": -77.464748,
+   "PRESUPUESTO": 1237338.05,
+   "FECHA_INICIO": "5/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2163788_266",
+   "CUI": 2163788,
+   "PROYECTO": "INSTALACION DEL RESERVORIO COLLPA PAMPA EN EL CASERIO DE TAURIPAMPA, DISTRITO DE CARHUAZ, PROVINCIA DE CARHUAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARHUAZ",
+   "DISTRITO": "CARHUAZ",
+   "LATITUD": -9.321282,
+   "LONGITUD": -77.67758,
+   "PRESUPUESTO": 875784.2,
+   "FECHA_INICIO": "5/10/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2274904_267",
+   "CUI": 2274904,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA PARA RIEGO EN HUANCHAY, DISTRITO DE COCHAS - OCROS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "OCROS",
+   "DISTRITO": "COCHAS",
+   "LATITUD": -10.529675,
+   "LONGITUD": -77.420492,
+   "PRESUPUESTO": 1060505.54,
+   "FECHA_INICIO": "2/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2224150_268",
+   "CUI": 2224150,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO UCHPACUNA EN LA LOCALIDAD DE HUANCHAY, DISTRITO DE COCHAS - OCROS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "OCROS",
+   "DISTRITO": "COCHAS",
+   "LATITUD": -10.536856,
+   "LONGITUD": -77.4229,
+   "PRESUPUESTO": 774300.35,
+   "FECHA_INICIO": "2/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2163414_269",
+   "CUI": 2163414,
+   "PROYECTO": "INSTALACION DEL RESERVORIO MAREPAMPA EN LA LOCALIDAD DE AHUAC, DISTRITO DE PARIAHUANCA, PROVINCIA DE CARHUAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARHUAZ",
+   "DISTRITO": "PARIAHUANCA",
+   "LATITUD": -9.373722,
+   "LONGITUD": -77.567013,
+   "PRESUPUESTO": 425000,
+   "FECHA_INICIO": "4/07/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2277142_270",
+   "CUI": 2277142,
+   "PROYECTO": "CREACION DEL RESERVORIO DE RIEGO DE SHINCUSH DEL CENTRO POBLADO DE CARCAS, DISTRITO DE CHIQUIAN, PROVINCIA DE BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CHIQUIAN",
+   "LATITUD": -10.108398,
+   "LONGITUD": -77.186658,
+   "PRESUPUESTO": 1280000,
+   "FECHA_INICIO": "9/05/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2245659_271",
+   "CUI": 2245659,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE IRRIGACION DEL CASERIO DE CANINACO - DISTRITO DE SAN LUIS, PROVINCIA DE CARLOS FERMIN FITZCARRALD - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARLOS FERMIN FITZCARRALD",
+   "DISTRITO": "SAN LUIS",
+   "LATITUD": -9.092735,
+   "LONGITUD": -77.32971,
+   "PRESUPUESTO": 9349137.7,
+   "FECHA_INICIO": "1/09/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2250462_272",
+   "CUI": 2250462,
+   "PROYECTO": "MEJORAMIENTO DEL RESERVORIO DE RIEGO PORVENIR, CENTRO POBLADO EL PORVENIR, DISTRITO DE RAPAYAN - HUARI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUARI",
+   "DISTRITO": "RAPAYAN",
+   "LATITUD": -9.229846,
+   "LONGITUD": -76.743245,
+   "PRESUPUESTO": 950000,
+   "FECHA_INICIO": "14/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2270450_273",
+   "CUI": 2270450,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL RESERVORIO-CANAL, HUANTURJA DE LA LOCALIDAD DE TAURIPON, DISTRITO DE LA PRIMAVERA - BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "LA PRIMAVERA",
+   "LATITUD": -10.286527,
+   "LONGITUD": -77.109639,
+   "PRESUPUESTO": 1123208.51,
+   "FECHA_INICIO": "16/11/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2343926_274",
+   "CUI": 2343926,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA, PARA EL RIEGO DE AUQUISH PUEBLO VIEJO EN EL CASERIO DE YANARUMI Y LLIPTA, DISTRITO DE SHILLA - CARHUAZ - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "CARHUAZ",
+   "DISTRITO": "SHILLA",
+   "LATITUD": -9.201947,
+   "LONGITUD": -77.593472,
+   "PRESUPUESTO": 7713441.98,
+   "FECHA_INICIO": "1/05/2020",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2182026_275",
+   "CUI": 2182026,
+   "PROYECTO": "MEJORAMIENTO DEL CANAL DE RIEGO CASCAS, DISTRITO DE CHIQUIAN, PROVINCIA DE BOLOGNESI - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "BOLOGNESI",
+   "DISTRITO": "CHIQUIAN",
+   "LATITUD": -10.1782,
+   "LONGITUD": -77.17924,
+   "PRESUPUESTO": 6482352.05,
+   "FECHA_INICIO": "16/09/2019",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2180102_276",
+   "CUI": 2180102,
+   "PROYECTO": "CREACION DEL SISTEMA RIEGO BRONCE -CALLHUASH, DISTRITO DE HUALLANCA - HUAYLAS - ANCASH",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "ANCASH",
+   "PROVINCIA": "HUAYLAS",
+   "DISTRITO": "HUALLANCA",
+   "LATITUD": -8.723067,
+   "LONGITUD": -77.983312,
+   "PRESUPUESTO": 8478354,
+   "FECHA_INICIO": "1/08/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2155885_277",
+   "CUI": 2155885,
+   "PROYECTO": "INSTALACION DEL SISTEMA DE RIEGO PUCACCACCA - CHAKIQPAMPA, DISTRITO DE VINCHOS - HUAMANGA - AYACUCHO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "AYACUCHO",
+   "PROVINCIA": "HUAMANGA",
+   "DISTRITO": "VINCHOS",
+   "LATITUD": -13.243535,
+   "LONGITUD": -74.454748,
+   "PRESUPUESTO": 5826793.72,
+   "FECHA_INICIO": "25/02/2012",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2167025_278",
+   "CUI": 2167025,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN LOS SECTORES DE SUCCSOCCASA, MINASMOCCO YAURISQUE, HUANCARQUI, HUAYLLAPATA Y MARKACCHUAY RANRACCASA DEL DISTRITO DE YAURISQUE, PROVINCIA DE PARURO, DEPARTAMENTO CUSCO.",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CUSCO",
+   "PROVINCIA": "PARURO",
+   "DISTRITO": "YAURISQUE",
+   "LATITUD": -13.671114,
+   "LONGITUD": -71.884963,
+   "PRESUPUESTO": 10049368.02,
+   "FECHA_INICIO": "3/02/2014",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2226197_279",
+   "CUI": 2226197,
+   "PROYECTO": "MEJORAMIENTO Y AMPLIACION DEL SISTEMA DE RIEGO K'ASILLO-PUCACANCHA DE LA COMUNIDAD PUCACANCHA DISTRITO DE KUNTURKANKI, PROVINCIA DE CANAS - CUSCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CUSCO",
+   "PROVINCIA": "CANAS",
+   "DISTRITO": "KUNTURKANKI",
+   "LATITUD": -14.592193,
+   "LONGITUD": -71.28926,
+   "PRESUPUESTO": 6320501.46,
+   "FECHA_INICIO": "26/05/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2166053_280",
+   "CUI": 2166053,
+   "PROYECTO": "INSTALACION DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO SEÑOR DE HUANCA EN LA COMUNIDAD DE CANLLETERA ,, DISTRITO DE PALLPATA - ESPINAR - CUSCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CUSCO",
+   "PROVINCIA": "ESPINAR",
+   "DISTRITO": "PALLPATA",
+   "LATITUD": -14.853801,
+   "LONGITUD": -71.215445,
+   "PRESUPUESTO": 2074664.15,
+   "FECHA_INICIO": "1/06/2013",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2139032_281",
+   "CUI": 2139032,
+   "PROYECTO": "CONSTRUCCION DEL SISTEMA DE RIEGO EN LOS SECTORES DE ACHACOLLO, PHAUSA Y KINSACHATA DE LA C.C ACHAHUI, DISTRITO DE COPORAQUE - ESPINAR - CUSCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "CUSCO",
+   "PROVINCIA": "ESPINAR",
+   "DISTRITO": "COPORAQUE",
+   "LATITUD": -14.810172,
+   "LONGITUD": -71.665379,
+   "PRESUPUESTO": 1175102.48,
+   "FECHA_INICIO": "5/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2155245_282",
+   "CUI": 2155245,
+   "PROYECTO": "MEJORAMIENTO, AMPLIACION DEL SISTEMA DE RIEGO TECNIFICADO DEL SECTOR AKANAURI DE LA COMUNIDAD CAMPESINA DE ACHAHUI, DISTRITO DE COPORAQUE - ESPINAR - CUSCO",
+   "TIPO": "RIEGO TECNIFICADO",
+   "DEPARTAMENTO": "CUSCO",
+   "PROVINCIA": "ESPINAR",
+   "DISTRITO": "COPORAQUE",
+   "LATITUD": -14.806661,
+   "LONGITUD": -71.677629,
+   "PRESUPUESTO": 658718.48,
+   "FECHA_INICIO": "4/11/2015",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2619007_283",
+   "CUI": 2619007,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN FORTALECIMIENTO DE LOS NIVELES DE COMPETITIVIDAD DE LOS PRODUCTORES DE PIÑA EN EL DISTRITO DE DANIEL ALOMIA ROBLES DE LA PROVINCIA DE LEONCIO PRADO DEL DEPARTAMENTO DE HUANUCO",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "LEONCIO PRADO",
+   "DISTRITO": "DANIEL ALOMIA ROBLES",
+   "LATITUD": -9.187749,
+   "LONGITUD": -75.955355,
+   "PRESUPUESTO": 974382.22,
+   "FECHA_INICIO": "1/08/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2312437_284",
+   "CUI": 2312437,
+   "PROYECTO": "MEJORAMIENTO DEL SERVICIO DE AGUA DEL SISTEMA DE RIEGO EN LA LOCALIDAD DE COCHATAMA - MAUCA, DISTRITO DE HUACAR, PROVINCIA DE AMBO - HUANUCO",
+   "TIPO": "INFRAESTRUCTURA DE RIEGO",
+   "DEPARTAMENTO": "HUANUCO",
+   "PROVINCIA": "AMBO",
+   "DISTRITO": "HUACAR",
+   "LATITUD": -10.124529,
+   "LONGITUD": -76.258267,
+   "PRESUPUESTO": 2351254.63,
+   "FECHA_INICIO": "1/12/2016",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2600311_285",
+   "CUI": 2600311,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LA PRODUCCI-N Y COMERCIALIZACI-NN DE CÍTRICOS EN LOS DISTRITOS DE SAN RAM-N, SAN LUIS DE SHUARO, PERENÉ, PICHANAKI Y DISTRITO DE CHANCHAMAYO DE LA PROVINCIA DE CHANCHAMAYO DEL DEPART",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "CHANCHAMAYO",
+   "DISTRITO": "CHANCHAMAYO",
+   "LATITUD": -10.939618,
+   "LONGITUD": -75.119412,
+   "PRESUPUESTO": 2645395.73,
+   "FECHA_INICIO": "1/07/2024",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ },
+ {
+   "ID_UNICO": "2606840_286",
+   "CUI": 2606840,
+   "PROYECTO": "MEJORAMIENTO DE LOS SERVICIOS DE APOYO AL DESARROLLO PRODUCTIVO EN LAS CADENAS PRODUCTIVAS DE NARANJA VALENCIA, PLÁTANO BELLACO Y PIÑA GOLDEN EN 14 MICROCUENCAS DEL DISTRITO DE MAZAMARI DE LA PROVINCIA DE SATIPO DEL DEPARTAMENTO DE JUNIN",
+   "TIPO": "APOYO AL DESARROLLO PRODUCTIVO",
+   "DEPARTAMENTO": "JUNIN",
+   "PROVINCIA": "SATIPO",
+   "DISTRITO": "MAZAMARI",
+   "LATITUD": -11.325132,
+   "LONGITUD": -74.530423,
+   "PRESUPUESTO": 776926.09,
+   "FECHA_INICIO": "1/11/2023",
+   "ESTADO": "APROBADO PARA FINANCIAMIENTO"
+ }];
+
+            // Crear capas para diferentes tipos de proyectos
+            const layerRiegoTecnificado = new GraphicsLayer({
+                title: "Riego Tecnificado",
+                listMode: "show",
+                visible: true
+            });
+            
+            const layerInfraestructura = new GraphicsLayer({
+                title: "Infraestructura de Riego",
+                listMode: "show",
+                visible: true
+            });
+            
+            const layerDesarrollo = new GraphicsLayer({
+                title: "Apoyo al Desarrollo Productivo",
+                listMode: "show",
+                visible: true
+            });
+
+            // Crear mapa
+            const map = new Map({
+                basemap: "streets-vector",
+                layers: [layerRiegoTecnificado, layerInfraestructura, layerDesarrollo]
+            });
+
+            // Crear vista del mapa
+            const view = new MapView({
+                container: "viewDiv",
+                map: map,
+                center: [-75, -10],
+                zoom: 4
+            });
+
+            // Variables globales
+            let proyectosFiltrados = [...datosProyectos];
+
+            // Función para cargar proyectos en el mapa
+            function cargarProyectos(proyectos = datosProyectos) {
+                // Mostrar indicador de carga
+                document.getElementById("loadingIndicator").style.display = "block";
+                
+                // Limpiar capas
+                layerRiegoTecnificado.removeAll();
+                layerInfraestructura.removeAll();
+                layerDesarrollo.removeAll();
+
+                // Cargar proyectos
+                proyectos.forEach((proyecto) => {
+                    let targetLayer;
+                    let color;
+                    let size = 10;
+
+                    // Determinar capa y color según el tipo de proyecto
+                    if (proyecto.TIPO.includes("RIEGO TECNIFICADO")) {
+                        targetLayer = layerRiegoTecnificado;
+                        color = "#2E8B57"; // Verde
+                    } else if (proyecto.TIPO.includes("INFRAESTRUCTURA DE RIEGO")) {
+                        targetLayer = layerInfraestructura;
+                        color = "#4169E1"; // Azul
+                        size = 12;
+                    } else if (proyecto.TIPO.includes("APOYO AL DESARROLLO PRODUCTIVO")) {
+                        targetLayer = layerDesarrollo;
+                        color = "#FFD700"; // Amarillo
+                        size = 14;
+                    } else {
+                        targetLayer = layerInfraestructura;
+                        color = "#4169E1";
+                    }
+
+                    // Crear gráfico para el proyecto
+                    const g = new Graphic({
+                        geometry: {
+                            type: "point",
+                            longitude: proyecto.LONGITUD,
+                            latitude: proyecto.LATITUD
+                        },
+                        symbol: {
+                            type: "simple-marker",
+                            color: color,
+                            size: size,
+                            outline: { color: "white", width: 1 }
+                        },
+                        attributes: proyecto,
+                        popupTemplate: {
+                            title: `CUI: ${proyecto.CUI} - ${proyecto.DISTRITO}`,
+                            content: `
+                                <div class="project-group">
+                                    <strong>Proyecto:</strong> ${proyecto.PROYECTO}<br>
+                                    <strong>CUI:</strong> ${proyecto.CUI}<br>
+                                    <strong>ID Único:</strong> ${proyecto.ID_UNICO}<br>
+                                    <strong>Tipo:</strong> ${proyecto.TIPO}<br>
+                                    <strong>Ubicación:</strong> ${proyecto.DEPARTAMENTO} - ${proyecto.PROVINCIA} - ${proyecto.DISTRITO}<br>
+                                    <strong>Presupuesto:</strong> S/ ${proyecto.PRESUPUESTO ? proyecto.PRESUPUESTO.toLocaleString() : 'No disponible'}<br>
+                                    <strong>Fecha Inicio:</strong> ${proyecto.FECHA_INICIO || 'No definida'}<br>
+                                    <strong>Estado:</strong> ${proyecto.ESTADO}
+                                </div>
+                            `
+                        }
+                    });
+                    
+                    if (targetLayer) {
+                        targetLayer.add(g);
+                    }
+                });
+
+                // Actualizar estadísticas
+                actualizarEstadisticas(proyectos);
+                // Actualizar información del panel
+                actualizarPanelInfo(proyectos);
+                // Actualizar gráfico
+                actualizarGraficoTipo(proyectos);
+                
+                // Ocultar indicador de carga
+                setTimeout(() => {
+                    document.getElementById("loadingIndicator").style.display = "none";
+                }, 500);
+            }
+
+            // Función para actualizar estadísticas
+            function actualizarEstadisticas(proyectos) {
+                const totalProyectos = proyectos.length;
+                const presupuestoTotal = proyectos.reduce((sum, p) => sum + (p.PRESUPUESTO || 0), 0);
+                
+                // Contar CUI únicos
+                const cuiUnicos = new Set(proyectos.map(p => p.CUI)).size;
+                
+                // Contar departamentos únicos
+                const departamentosUnicos = new Set(proyectos.map(p => p.DEPARTAMENTO)).size;
+                
+                document.getElementById("totalProyectos").textContent = totalProyectos;
+                document.getElementById("presupuestoTotal").textContent = `S/ ${Math.round(presupuestoTotal/1000)}K`;
+                document.getElementById("proyectosUnicos").textContent = cuiUnicos;
+                document.getElementById("departamentosCount").textContent = departamentosUnicos;
+                
+                // Actualizar título
+                document.getElementById("projectCount").innerHTML = `${totalProyectos} proyectos cargados <span class="cui-badge">${cuiUnicos} CUI únicos</span>`;
+            }
+
+            // Función para actualizar gráfico de distribución por tipo
+            function actualizarGraficoTipo(proyectos) {
+                const chartContainer = document.getElementById("chartTipo");
+                chartContainer.innerHTML = '';
+                
+                // Contar proyectos por tipo
+                const tipos = {
+                    "Riego Tecnificado": 0,
+                    "Infraestructura": 0,
+                    "Desarrollo": 0
+                };
+                
+                proyectos.forEach(proyecto => {
+                    if (proyecto.TIPO.includes("RIEGO TECNIFICADO")) {
+                        tipos["Riego Tecnificado"]++;
+                    } else if (proyecto.TIPO.includes("INFRAESTRUCTURA DE RIEGO")) {
+                        tipos["Infraestructura"]++;
+                    } else if (proyecto.TIPO.includes("APOYO AL DESARROLLO PRODUCTIVO")) {
+                        tipos["Desarrollo"]++;
+                    }
+                });
+                
+                // Encontrar el valor máximo para escalar las barras
+                const maxValue = Math.max(...Object.values(tipos));
+                
+                // Crear barras del gráfico
+                Object.keys(tipos).forEach(tipo => {
+                    const value = tipos[tipo];
+                    const barHeight = maxValue > 0 ? (value / maxValue) * 100 : 0;
+                    
+                    const bar = document.createElement("div");
+                    bar.className = "chart-bar";
+                    bar.style.height = `${barHeight}%`;
+                    bar.title = `${tipo}: ${value} proyectos`;
+                    
+                    const label = document.createElement("div");
+                    label.className = "chart-label";
+                    label.textContent = tipo.substring(0, 3);
+                    
+                    bar.appendChild(label);
+                    chartContainer.appendChild(bar);
+                });
+            }
+
+            // Función para actualizar panel de información
+            function actualizarPanelInfo(proyectos) {
+                const projectSummary = document.getElementById("projectSummary");
+                const projectsList = document.getElementById("projectsList");
+                
+                if (proyectos.length === 0) {
+                    projectSummary.innerHTML = "No se encontraron proyectos con los filtros aplicados";
+                    projectsList.innerHTML = '<div class="no-results">No hay resultados que mostrar</div>';
+                    return;
+                }
+                
+                // Agrupar por CUI
+                const proyectosPorCUI = {};
+                proyectos.forEach(proyecto => {
+                    if (!proyectosPorCUI[proyecto.CUI]) {
+                        proyectosPorCUI[proyecto.CUI] = [];
+                    }
+                    proyectosPorCUI[proyecto.CUI].push(proyecto);
+                });
+
+                // Actualizar resumen
+                projectSummary.innerHTML = `<strong>${proyectos.length}</strong> proyectos - <strong>${Object.keys(proyectosPorCUI).length}</strong> CUI únicos`;
+                
+                // Limpiar lista
+                projectsList.innerHTML = '';
+                
+                // Mostrar proyectos agrupados por CUI
+                Object.keys(proyectosPorCUI).forEach(cui => {
+                    const componentes = proyectosPorCUI[cui];
+                    const projectGroup = document.createElement("div");
+                    projectGroup.className = "project-group";
+                    
+                    let html = `<strong>CUI ${cui}</strong><br>`;
+                    html += `<small>${componentes[0].PROYECTO}</small><br>`;
+                    html += `<small>Componentes: ${componentes.length}</small>`;
+                    
+                    componentes.forEach(comp => {
+                        html += `<div class="project-component">`;
+                        html += `📍 ${comp.DISTRITO} (${comp.PROVINCIA})`;
+                        if (comp.PRESUPUESTO && comp.PRESUPUESTO > 0) {
+                            html += `<br>💰 S/ ${comp.PRESUPUESTO.toLocaleString()}`;
+                        }
+                        html += `</div>`;
+                    });
+                    
+                    projectGroup.innerHTML = html;
+                    projectsList.appendChild(projectGroup);
+                });
+            }
+
+            // Función para buscar y filtrar proyectos
+            function filtrarProyectos() {
+                const termino = document.getElementById("searchInput").value.toLowerCase();
+                const departamento = document.getElementById("departamentoSelect").value;
+                const tipo = document.getElementById("tipoSelect").value;
+
+                proyectosFiltrados = datosProyectos.filter(proyecto => {
+                    const coincideBusqueda = !termino || 
+                        proyecto.CUI.toLowerCase().includes(termino) ||
+                        proyecto.PROYECTO.toLowerCase().includes(termino) ||
+                        proyecto.DEPARTAMENTO.toLowerCase().includes(termino) ||
+                        proyecto.PROVINCIA.toLowerCase().includes(termino) ||
+                        proyecto.DISTRITO.toLowerCase().includes(termino);
+                    
+                    const coincideDepartamento = !departamento || proyecto.DEPARTAMENTO === departamento;
+                    const coincideTipo = !tipo || proyecto.TIPO === tipo;
+
+                    return coincideBusqueda && coincideDepartamento && coincideTipo;
+                });
+
+                cargarProyectos(proyectosFiltrados);
+            }
+
+            // Función para cambiar el mapa base
+            function cambiarBasemap() {
+                const basemapSelect = document.getElementById("basemapSelect");
+                const nuevoBasemap = basemapSelect.value;
+                map.basemap = nuevoBasemap;
+            }
+
+            // Función para restablecer filtros
+            function restablecerFiltros() {
+                document.getElementById("searchInput").value = "";
+                document.getElementById("departamentoSelect").value = "";
+                document.getElementById("tipoSelect").value = "";
+                filtrarProyectos();
+            }
+
+            // Función para exportar datos
+            function exportarDatos() {
+                // Convertir a CSV
+                const headers = Object.keys(proyectosFiltrados[0]);
+                const csvContent = [
+                    headers.join(","),
+                    ...proyectosFiltrados.map(row => 
+                        headers.map(header => {
+                            const value = row[header] || '';
+                            return typeof value === 'string' && value.includes(',') ? `"${value}"` : value;
+                        }).join(",")
+                    )
+                ].join("\n");
+
+                // Crear y descargar archivo
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", "proyectos_fondo_sierra_azul.csv");
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            // Llenar select de departamentos
+            function inicializarFiltros() {
+                const departamentos = [...new Set(datosProyectos.map(p => p.DEPARTAMENTO))].sort();
+                const select = document.getElementById("departamentoSelect");
+                
+                departamentos.forEach(depto => {
+                    const option = document.createElement("option");
+                    option.value = depto;
+                    option.textContent = depto;
+                    select.appendChild(option);
+                });
+            }
+
+            // Función para alternar panel de información
+            function toggleInfoPanel() {
+                const infoPanel = document.getElementById("infoPanel");
+                const toggleBtn = document.getElementById("togglePanel");
+                
+                if (infoPanel.classList.contains("collapsed")) {
+                    infoPanel.classList.remove("collapsed");
+                    toggleBtn.textContent = "−";
+                } else {
+                    infoPanel.classList.add("collapsed");
+                    toggleBtn.textContent = "+";
+                }
+            }
+
+            // Inicializar aplicación cuando la vista esté lista
+            view.when(() => {
+                // Ocultar indicador de carga
+                document.getElementById("loadingIndicator").style.display = "none";
+                
+                // Inicializar filtros
+                inicializarFiltros();
+                
+                // Cargar proyectos
+                cargarProyectos();
+                
+                // Configurar widgets de ArcGIS con posicionamiento personalizado
+                const layerList = new LayerList({
+                    view: view
+                });
+                
+                const searchWidget = new Search({
+                    view: view
+                });
+                
+                // Añadir widgets a la interfaz con posiciones específicas
+                view.ui.add(searchWidget, {
+                    position: "top-left",
+                    index: 0
+                });
+                
+                view.ui.add(layerList, {
+                    position: "top-right",
+                    index: 0
+                });
+                
+            }).catch(error => {
+                console.error("Error al cargar la vista del mapa:", error);
+                document.getElementById("loadingIndicator").innerHTML = 
+                    "<p>Error al cargar el mapa. Por favor, recarga la página.</p>";
+            });
+
+            // Eventos de controles de capas
+            document.getElementById("riegoCheckbox").addEventListener("change", function() {
+                layerRiegoTecnificado.visible = this.checked;
+            });
+            
+            document.getElementById("infraCheckbox").addEventListener("change", function() {
+                layerInfraestructura.visible = this.checked;
+            });
+            
+            document.getElementById("desarrolloCheckbox").addEventListener("change", function() {
+                layerDesarrollo.visible = this.checked;
+            });
+
+            // Eventos de búsqueda y filtros
+            document.getElementById("searchInput").addEventListener("input", filtrarProyectos);
+            document.getElementById("departamentoSelect").addEventListener("change", filtrarProyectos);
+            document.getElementById("tipoSelect").addEventListener("change", filtrarProyectos);
+
+            // Evento para cambiar mapa base
+            document.getElementById("basemapSelect").addEventListener("change", cambiarBasemap);
+
+            // Evento para restablecer filtros
+            document.getElementById("resetFilters").addEventListener("click", restablecerFiltros);
+
+            // Evento para exportar datos
+            document.getElementById("exportButton").addEventListener("click", exportarDatos);
+
+            // Evento para alternar panel de información
+            document.getElementById("togglePanel").addEventListener("click", toggleInfoPanel);
+        });
+    </script>
+</body>
+</html>
